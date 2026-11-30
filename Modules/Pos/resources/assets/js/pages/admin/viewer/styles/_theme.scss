@@ -1,0 +1,23 @@
+// Kiosk palette: green accent, saffron highlights.
+@mixin light {
+  --pos-accent: #0e7a3e;
+  --pos-accent-deep: #075429;
+  --pos-accent-soft: color-mix(in srgb, var(--pos-accent) 10%, var(--pos-surface));
+  --pos-saffron: #ff9933;
+  --pos-saffron-deep: #e67e00;
+  --pos-canvas: #eef6f0;
+  --pos-surface: #fff;
+  --pos-soft: #eaf6ee;
+  --pos-border: #cfe3d5;
+  --pos-text: #1b2a20;
+  --pos-muted: #5b6b60;
+}
+
+@mixin dark {
+  --pos-canvas: #0f1b14;
+  --pos-surface: #172a1f;
+  --pos-soft: #1f3628;
+  --pos-border: #2d4b38;
+  --pos-text: #eaf5ee;
+  --pos-muted: #9fbba8;
+}

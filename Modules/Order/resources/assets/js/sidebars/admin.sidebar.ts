@@ -1,0 +1,68 @@
+import type { SidebarList } from '@/modules/core/contracts/SidebarItem.ts'
+
+export const adminSidebar: SidebarList = {
+  target: 'admin',
+  items: [
+    {
+      key: 'admin.aggregators.events',
+      label: 'Orders and events',
+      to: { name: 'admin.aggregators.events' },
+      icon: 'tabler-moped',
+      workspace: 'aggregators',
+      permission: 'admin.orders.index',
+      sort: 1,
+    },
+    {
+      key: 'admin.aggregators.items',
+      label: 'Item map',
+      to: { name: 'admin.aggregators.items' },
+      icon: 'tabler-link',
+      workspace: 'aggregators',
+      permission: 'admin.products.index',
+      sort: 2,
+    },
+    {
+      key: 'admin.aggregators.whatsapp',
+      label: 'WhatsApp orders',
+      to: { name: 'admin.aggregators.whatsapp' },
+      icon: 'tabler-clipboard-check',
+      workspace: 'aggregators',
+      permission: 'admin.orders.index',
+      sort: 3,
+    },
+    {
+      key: 'admin.aggregators.whatsapp-messages',
+      label: 'WhatsApp bot messages',
+      to: { name: 'admin.aggregators.whatsapp-messages' },
+      icon: 'tabler-message-cog',
+      workspace: 'aggregators',
+      permission: 'admin.orders.index',
+      sort: 4,
+    },
+    {
+      key: 'admin.orders.index',
+      label: 'admin::sidebar.orders',
+      to: { name: 'admin.orders.index' },
+      permission: 'admin.orders.index',
+      parentKey: 'admin.sales',
+      sort: 1,
+    },
+    {
+      key: 'admin.packing-serving.index',
+      label: 'Packing and serving',
+      to: { name: 'admin.packing-serving.index' },
+      icon: 'tabler-package',
+      permission: 'admin.products.index',
+      parentKey: 'admin.sales',
+      sort: 5,
+    },
+    {
+      key: 'admin.reasons.index',
+      label: 'admin::sidebar.reasons',
+      to: { name: 'admin.reasons.index' },
+      permission: 'admin.reasons.index',
+      parentKey: 'admin.sales',
+      sort: 4,
+    },
+  ],
+}

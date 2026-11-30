@@ -1,0 +1,11 @@
+{
+    "name": "SalesInsights",
+    "alias": "salesinsights",
+    "description": "Read-only sales reporting for the owner: sales, products, payments and stock.",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\SalesInsights\\Providers\\SalesInsightsServiceProvider"
+    ],
+    "files": []
+}

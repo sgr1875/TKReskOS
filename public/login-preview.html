@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Forkiva Login (preview)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  :root { --g1:#0B6B36; --g2:#064A26; --g3:#1FA055; --s1:#FF9933; --s2:#FFB347; --ink:#FFF8EC; }
+  body {
+    min-height:100vh; display:flex; justify-content:center; align-items:center; overflow:hidden;
+    font-family:Arial, sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 20% 20%, #1FA055 0%, transparent 32%),
+      radial-gradient(circle at 80% 80%, #FF9933 0%, transparent 28%),
+      linear-gradient(135deg, #04301A, #0B6B36, #04301A);
+  }
+  /* background animation */
+  .background { position:fixed; inset:0; overflow:hidden; z-index:0; }
+  .bg-triangle {
+    position:absolute; width:650px; height:650px; left:50%; top:50%;
+    transform:translate(-50%,-50%); clip-path:polygon(50% 0%,100% 100%,0% 100%);
+    background:linear-gradient(45deg,#FF9933,#1FA055,#FFB347,#0B6B36);
+    background-size:400% 400%; opacity:.28; filter:blur(2px);
+    animation:spin 18s linear infinite, shift 8s ease infinite;
+  }
+  .bg-triangle.two { width:900px; height:900px; opacity:.10; animation:spinRev 25s linear infinite, shift 12s ease infinite; }
+  .bg-triangle::before { content:""; position:absolute; inset:15px; clip-path:polygon(50% 0%,100% 100%,0% 100%); background:#04301A; }
+  @keyframes spin { to { transform:translate(-50%,-50%) rotate(360deg); } }
+  @keyframes spinRev { from { transform:translate(-50%,-50%) rotate(360deg); } to { transform:translate(-50%,-50%) rotate(0deg); } }
+  @keyframes shift { 0% { background-position:0% 50%; } 50% { background-position:100% 50%; } 100% { background-position:0% 50%; } }
+  .particle { position:absolute; width:5px; height:5px; border-radius:50%; background:var(--s2); bottom:-20px;
+    box-shadow:0 0 10px var(--s1), 0 0 20px var(--s1); animation:float 8s linear infinite; }
+  .p1 { left:10%; } .p2 { left:25%; animation-delay:2s; } .p3 { left:45%; animation-delay:4s; }
+  .p4 { left:70%; animation-delay:1s; } .p5 { left:90%; animation-delay:3s; }
+  @keyframes float { 0% { transform:translateY(0); opacity:0; } 20% { opacity:1; } 100% { transform:translateY(-110vh); opacity:0; } }
+
+  /* layout */
+  .container { position:relative; width:420px; min-height:520px; display:flex; justify-content:center; align-items:center; z-index:10; }
+  .triangle-frame {
+    position:absolute; width:410px; height:410px; top:40px; clip-path:polygon(50% 0%,100% 100%,0% 100%);
+    background:linear-gradient(135deg,#FF9933,#1FA055,#FF9933);
+    filter:drop-shadow(0 0 8px #FF9933) drop-shadow(0 0 25px #1FA055);
+    animation:glow 3s ease-in-out infinite;
+  }
+  .triangle-frame::before { content:""; position:absolute; inset:5px; clip-path:polygon(50% 0%,100% 100%,0% 100%); background:#04301A; }
+  @keyframes glow { 0%,100% { filter:drop-shadow(0 0 6px #FF9933) drop-shadow(0 0 15px #1FA055); } 50% { filter:drop-shadow(0 0 15px #FF9933) drop-shadow(0 0 35px #1FA055); } }
+
+  .flip-container { position:relative; width:320px; height:390px; perspective:1000px; z-index:20; }
+  .flip-card { position:relative; width:100%; height:100%; transform-style:preserve-3d; transition:transform .8s ease; }
+  .flip-card.flipped { transform:rotateY(180deg); }
+  .form-card {
+    position:absolute; width:100%; height:100%; padding:38px 30px; border-radius:20px;
+    background:linear-gradient(145deg, rgba(6,74,38,.95), rgba(4,40,22,.98));
+    border:1px solid rgba(255,153,51,.55);
+    box-shadow:10px 10px 30px rgba(0,0,0,.6), -5px -5px 20px rgba(255,153,51,.08), inset 0 0 20px rgba(255,153,51,.08);
+    backface-visibility:hidden;
+  }
+  .signup-card { transform:rotateY(180deg); }
+
+  h1 { text-align:center; margin-bottom:28px; color:#fff; font-size:30px; text-shadow:0 0 10px var(--s1), 0 0 25px var(--g3); }
+  .input-box { position:relative; margin-bottom:22px; }
+  .input-box input {
+    width:100%; padding:14px 15px; border-radius:10px; outline:none; color:#fff; font-size:14px; transition:.3s;
+    background:rgba(255,255,255,.06); border:1px solid rgba(255,153,51,.4);
+  }
+  .input-box input:focus { border-color:var(--s1); box-shadow:0 0 8px rgba(255,153,51,.5), 0 0 20px rgba(31,160,85,.35); }
+  .input-box label { position:absolute; left:15px; top:14px; color:#B9D9C5; pointer-events:none; transition:.3s; font-size:14px; }
+  .input-box input:focus + label, .input-box input:not(:placeholder-shown) + label {
+    top:-9px; left:12px; padding:0 6px; background:#064A26; color:var(--s2); font-size:11px;
+  }
+  button[type=submit] {
+    width:100%; padding:14px; border:none; border-radius:10px; cursor:pointer; color:#2A1700; font-weight:bold; font-size:15px;
+    background:linear-gradient(90deg,#FF9933,#FFB347,#FF9933); background-size:200% auto;
+    box-shadow:0 0 12px rgba(255,153,51,.6); transition:.3s;
+  }
+  button[type=submit]:hover { background-position:right center; transform:translateY(-2px); box-shadow:0 0 20px rgba(255,153,51,.9), 0 0 40px rgba(31,160,85,.5); }
+
+  .links { text-align:center; margin-top:20px; }
+  .links a { color:var(--s2); text-decoration:none; font-size:13px; cursor:pointer; transition:.3s; }
+  .links a:hover { color:#fff; text-shadow:0 0 10px var(--s1); }
+
+  .message { min-height:22px; margin-top:15px; text-align:center; font-size:13px; font-weight:bold; opacity:0; }
+  .message.show { opacity:1; }
+  .message.success { color:#7CFFB2; text-shadow:0 0 10px rgba(124,255,178,.7); }
+  .message.error { color:#FF6B6B; text-shadow:0 0 10px rgba(255,80,80,.7); }
+  .error-shake { animation:shake .45s ease; }
+  @keyframes shake { 0%{transform:translateX(0)} 20%{transform:translateX(-10px)} 40%{transform:translateX(10px)} 60%{transform:translateX(-8px)} 80%{transform:translateX(8px)} 100%{transform:translateX(0)} }
+  .input-error { border-color:#FF4D4D !important; box-shadow:0 0 8px rgba(255,77,77,.7) !important; }
+
+  @media (max-width:600px) { .container { transform:scale(.85); } .bg-triangle { width:500px; height:500px; } }
+  @media (max-width:420px) { .container { transform:scale(.75); } }
+</style>
+</head>
+<body>
+<div class="background">
+  <div class="bg-triangle"></div>
+  <div class="bg-triangle two"></div>
+  <div class="particle p1"></div><div class="particle p2"></div><div class="particle p3"></div>
+  <div class="particle p4"></div><div class="particle p5"></div>
+</div>
+
+<div class="container">
+  <div class="triangle-frame"></div>
+  <div class="flip-container">
+    <div class="flip-card" id="flipCard">
+
+      <div class="form-card">
+        <h1>Login</h1>
+        <form id="loginForm">
+          <div class="input-box">
+            <input type="text" id="username" placeholder=" " autocomplete="username">
+            <label>Username</label>
+          </div>
+          <div class="input-box">
+            <input type="password" id="password" placeholder=" " autocomplete="current-password">
+            <label>Password</label>
+          </div>
+          <button type="submit">Login</button>
+        </form>
+        <div id="loginMessage" class="message"> </div>
+        <div class="links">
+          <a href="#">Forgot password?</a><br><br><br>
+          <a id="showSignup">Create account</a>
+        </div>
+      </div>
+
+      <div class="form-card signup-card">
+        <h1>Sign Up</h1>
+        <form id="signupForm">
+          <div class="input-box">
+            <input type="text" id="signupName" placeholder=" ">
+            <label>Full Name</label>
+          </div>
+          <div class="input-box">
+            <input type="email" id="signupEmail" placeholder=" ">
+            <label>Email</label>
+          </div>
+          <div class="input-box">
+            <input type="password" id="signupPassword" placeholder=" ">
+            <label>Password</label>
+          </div>
+          <button type="submit">Create account</button>
+        </form>
+        <div id="signupMessage" class="message"> </div>
+        <div class="links">
+          <a id="showLogin">← Back to Login</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const flipCard = document.getElementById("flipCard");
+const loginForm = document.getElementById("loginForm");
+const signupForm = document.getElementById("signupForm");
+const loginMessage = document.getElementById("loginMessage");
+const signupMessage = document.getElementById("signupMessage");
+const username = document.getElementById("username");
+const password = document.getElementById("password");
+
+document.getElementById("showSignup").addEventListener("click", e => { e.preventDefault(); flipCard.classList.add("flipped"); clearMessage(loginMessage); });
+document.getElementById("showLogin").addEventListener("click", e => { e.preventDefault(); flipCard.classList.remove("flipped"); clearMessage(signupMessage); });
+
+// Preview only: this is NOT connected to the real Forkiva login.
+loginForm.addEventListener("submit", e => {
+  e.preventDefault();
+  clearMessage(loginMessage);
+  username.classList.remove("input-error");
+  password.classList.remove("input-error");
+  if (username.value.trim() === "admin" && password.value.trim() === "123456") {
+    loginMessage.textContent = "✓ Login successful!";
+    loginMessage.className = "message success show";
+  } else {
+    username.classList.add("input-error");
+    password.classList.add("input-error");
+    const card = loginForm.closest(".form-card");
+    card.classList.remove("error-shake"); void card.offsetWidth; card.classList.add("error-shake");
+    loginMessage.textContent = "✕ Invalid username or password";
+    loginMessage.className = "message error show";
+  }
+});
+
+signupForm.addEventListener("submit", e => {
+  e.preventDefault();
+  clearMessage(signupMessage);
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim();
+  const pass = document.getElementById("signupPassword").value.trim();
+  if (!name || !email || !pass) { signupMessage.textContent = "✕ Please fill all fields"; signupMessage.className = "message error show"; return; }
+  if (pass.length < 6) { signupMessage.textContent = "✕ Password must be at least 6 characters"; signupMessage.className = "message error show"; return; }
+  signupMessage.textContent = "✓ Account created successfully!";
+  signupMessage.className = "message success show";
+  setTimeout(() => { flipCard.classList.remove("flipped"); username.value = email; password.value = ""; clearMessage(signupMessage); }, 1500);
+});
+
+function clearMessage(el) { el.textContent = ""; el.className = "message"; }
+</script>
+</body>
+</html>

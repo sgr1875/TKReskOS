@@ -1,0 +1,4 @@
+.auth/
+.env.local
+report/
+test-results/

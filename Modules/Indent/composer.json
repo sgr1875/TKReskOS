@@ -1,0 +1,16 @@
+{
+    "name": "forkiva/indent",
+    "description": "Department indent management",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Indent\\": "app/",
+            "Modules\\Indent\\Database\\Factories\\": "database/factories/",
+            "Modules\\Indent\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Indent\\Tests\\": "tests/"
+        }
+    }
+}

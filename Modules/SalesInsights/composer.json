@@ -1,0 +1,14 @@
+{
+    "name": "forkiva/sales-insights",
+    "description": "Read-only sales insights module",
+    "autoload": {
+        "psr-4": {
+            "Modules\\SalesInsights\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\SalesInsights\\Tests\\": "tests/"
+        }
+    }
+}

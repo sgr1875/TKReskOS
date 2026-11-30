@@ -1,0 +1,11 @@
+{
+    "name": "Indent",
+    "alias": "indent",
+    "description": "Department indents, stores issue and approvals",
+    "keywords": [],
+    "priority": 215,
+    "providers": [
+        "Modules\\Indent\\Providers\\IndentServiceProvider"
+    ],
+    "files": []
+}

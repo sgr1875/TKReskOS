@@ -1,0 +1,78 @@
+body {
+  font-family: 'Cairo', sans-serif !important;
+}
+
+.v-data-table th {
+  text-transform: none !important;
+  font-weight: bold !important;
+}
+
+.layout-page-content {
+  padding-block: 0.5rem;
+}
+
+.v-card {
+  border-radius: 10px !important;
+}
+
+.pagination .v-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+}
+
+.bordered-table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.bordered-table th,
+.bordered-table td {
+  border: 1px solid #e0e0e0;
+  padding: 8px;
+}
+
+/* nicer drag states */
+.drag-ghost {
+  opacity: 0.5;
+}
+
+.drag-chosen {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.drag-dragging {
+  cursor: grabbing !important;
+}
+
+.border-b-dashed {
+  border-block-end-width: thin !important;
+  border-block-end-style: dashed !important;
+  border-block-end-color: rgba(var(--v-border-color), var(--v-border-opacity)) !important;
+}
+
+// Glossy green and saffron finish: soft card depth, glossy primary and saffron buttons.
+.v-card {
+  box-shadow: 0 6px 18px rgba(20, 48, 29, 0.10) !important;
+  border: 1px solid rgba(30, 142, 78, 0.12);
+}
+
+.v-btn.bg-primary,
+.v-btn.v-btn--variant-flat.bg-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #2BA862 0%, #1E8E4E 100%) !important;
+  box-shadow: 0 3px 10px rgba(30, 142, 78, 0.35);
+}
+
+.v-btn.bg-secondary,
+.v-btn.v-btn--variant-flat.bg-secondary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 55%), linear-gradient(180deg, #FFB347 0%, #F28C28 100%) !important;
+  color: #1A1A1A !important;
+  box-shadow: 0 3px 10px rgba(242, 140, 40, 0.35);
+}
+
+.v-navigation-drawer,
+.v-app-bar {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 100%);
+}

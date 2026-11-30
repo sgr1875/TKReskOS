@@ -1,0 +1,30 @@
+{
+    "name": "forkiva/hrms",
+    "description": "",
+    "authors": [
+        {
+            "name": "Tenvoro",
+            "email": "info@tenvoro.dev"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Hrms\\": "app/",
+            "Modules\\Hrms\\Database\\Factories\\": "database/factories/",
+            "Modules\\Hrms\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Hrms\\Tests\\": "tests/"
+        }
+    }
+}
