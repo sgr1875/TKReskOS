@@ -93,9 +93,10 @@ class Pricing extends PricingState implements Arrayable, JsonSerializable
         ?OrderProduct $orderProduct = null,
         ?LoyaltyGift $gift = null,
         ?string $lineKey = null,
-        ?Product $resolvedProduct = null
+        ?Product $resolvedProduct = null,
+        ?string $freeReward = null
     ): ?PricingItem {
-        return $this->mutate(function () use ($productId, $qty, $options, $orderProduct, $gift, $lineKey, $resolvedProduct) {
+        return $this->mutate(function () use ($productId, $qty, $options, $orderProduct, $gift, $lineKey, $resolvedProduct, $freeReward) {
             $this->resetComputedState();
             $options = array_filter($options, fn ($value) => $value !== null && $value !== '' && $value !== []);
 
@@ -152,6 +153,13 @@ class Pricing extends PricingState implements Arrayable, JsonSerializable
                 if ($orderProduct->status !== OrderProductStatus::Pending) {
                     $uniqueId .= "status:{$orderProduct->status->value}:order_product_id:$orderProduct->id";
                 }
+            }
+
+            // Surprise-wheel free item: ₹0 line. The caller has already verified the reward voucher.
+            if (! is_null($freeReward)) {
+                $uniqueId .= "free_reward:$freeReward";
+                $attributes['free_reward'] = $freeReward;
+                $sellingPrice = 0;
             }
 
             if (! is_null($gift)) {

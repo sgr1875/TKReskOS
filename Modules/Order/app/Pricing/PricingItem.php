@@ -58,6 +58,11 @@ class PricingItem implements JsonSerializable
     public ?PricingLoyaltyGift $loyaltyGift = null;
 
     /**
+     * Kiosk surprise-wheel reward code: the line is priced at ₹0 like a gift.
+     */
+    public ?string $freeReward = null;
+
+    /**
      * Create a new instance of PricingItem
      */
     public function __construct(protected Pricing $cart, protected \Illuminate\Support\Fluent $entry)
@@ -75,6 +80,9 @@ class PricingItem implements JsonSerializable
 
         if (isset($attributes['loyalty_gift'])) {
             $this->loyaltyGift = new PricingLoyaltyGift($attributes['loyalty_gift']);
+        }
+        if (isset($attributes['free_reward'])) {
+            $this->freeReward = (string) $attributes['free_reward'];
         }
 
         $this->taxes = $this->product
@@ -160,7 +168,7 @@ class PricingItem implements JsonSerializable
      */
     public function hasGifted(): bool
     {
-        return ! is_null($this->loyaltyGift);
+        return ! is_null($this->loyaltyGift) || ! is_null($this->freeReward);
     }
 
     /**

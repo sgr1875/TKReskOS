@@ -110,13 +110,15 @@ final class KioskOrderService
 
         $lines = [];
         foreach (array_values($items) as $i => $item) {
-            $lines[] = [
+            $lines[] = array_filter([
                 'line_id' => 'k'.($i + 1),
                 'product_id' => (int) $item['product_id'],
                 'qty' => max(1, (int) ($item['qty'] ?? 1)),
                 // Keys are option ids; values are a value id (single choice) or a list of value ids.
                 'options' => $this->optionsFor($item),
-            ];
+                // Surprise-wheel free item: the checkout verifies the code and prices the line at ₹0.
+                'free_reward' => isset($item['free_reward']) ? (string) $item['free_reward'] : null,
+            ], fn ($v) => $v !== null);
         }
 
         $extra = [];

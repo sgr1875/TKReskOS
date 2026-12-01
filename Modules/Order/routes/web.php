@@ -14,4 +14,5 @@ Route::controller(KioskController::class)
         Route::get('customer-lookup', 'customerLookup')->middleware('throttle:60,1')->name('customer_lookup');
         Route::post('quote', 'quote')->name('quote');
         Route::post('order', 'order')->name('order');
+        Route::post('spin', 'spin')->name('spin');
     });

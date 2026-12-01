@@ -65,6 +65,36 @@ class KioskFrequentAward
             ->count();
     }
 
+    /** Nudge window: the customer is shown how much to add only when the bill is this close to the minimum. */
+    public const NUDGE_WINDOW = 50;
+
+    /**
+     * How much more a VIP must add to reach the surprise-gift minimum. Returned only when the bill is within
+     * NUDGE_WINDOW below the minimum and the customer already qualifies on visits, so the kiosk never promises
+     * a gift that cannot be issued.
+     *
+     * @return array{min_bill: float, needed: float}|null
+     */
+    public function hint(int $customerId, ?float $bill): ?array
+    {
+        $cfg = self::config();
+        if (! $cfg['enabled'] || $bill === null || $bill >= $cfg['min_bill']) {
+            return null;
+        }
+        $needed = round($cfg['min_bill'] - $bill, 2);
+        if ($needed > self::NUDGE_WINDOW) {
+            return null;
+        }
+        if (DB::table('users')->where('id', $customerId)->value('customer_type') !== 'vip') {
+            return null;
+        }
+        if ($this->previousVisits($customerId) < $cfg['min_previous_visits']) {
+            return null;
+        }
+
+        return ['min_bill' => $cfg['min_bill'], 'needed' => $needed];
+    }
+
     /**
      * Voucher code for this customer's award today, or null when not eligible. Reuses an unused award issued
      * today, so repeated quotes return the same code.
@@ -84,6 +114,9 @@ class KioskFrequentAward
             ->where('is_active', 1)
             ->value('code');
         if ($existing) {
+            // Awards issued before the voucher minimum was dropped carry a stricter, pre-tax minimum; clear it.
+            Voucher::query()->where('code', $existing)->update(['minimum_spend' => null]);
+
             return $existing;
         }
 
@@ -99,7 +132,7 @@ class KioskFrequentAward
             'description' => 'Issued automatically by the kiosk for customer #'.$customerId,
             'type' => 'percent',
             'value' => $percent,
-            'minimum_spend' => $cfg['min_bill'] > 0 ? $cfg['min_bill'] : null,
+            'minimum_spend' => null,
             'usage_limit' => 1,
             'per_customer_limit' => 1,
             'used' => 0,

@@ -110,6 +110,7 @@ final class CheckoutPricing
                 gift: $saved?->gift,
                 lineKey: $line['line_id'],
                 resolvedProduct: $product,
+                freeReward: $this->freeReward($line, $product, $path),
             );
             foreach ($actions as $action => $qty) {
                 $allowed = $action === 'cancel' ? [OrderProductStatus::Preparing] : [OrderProductStatus::Ready, OrderProductStatus::Served];
@@ -227,6 +228,30 @@ final class CheckoutPricing
         if ($errors) {
             throw ValidationException::withMessages($errors);
         }
+    }
+
+    /**
+     * A ₹0 surprise-wheel line is honoured only when the code is an unused spin voucher for this exact product.
+     */
+    private function freeReward(array $line, Product $product, string $path): ?string
+    {
+        $code = trim((string) ($line['free_reward'] ?? ''));
+        if ($code === '') {
+            return null;
+        }
+        $valid = \Modules\Voucher\Models\Voucher::query()
+            ->where('code', $code)
+            ->where('meta->award', 'spin')
+            ->where('meta->reward', 'free_item')
+            ->where('meta->product_id', $product->id)
+            ->where('used', 0)
+            ->where('is_active', 1)
+            ->exists();
+        if (! $valid) {
+            $this->invalid("$path.free_reward");
+        }
+
+        return $code;
     }
 
     /**

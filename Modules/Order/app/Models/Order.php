@@ -547,6 +547,8 @@ class Order extends Model implements ModelExportDefinitionInterface
             'product_id' => $cartItem->product->id,
             'currency' => $this->currency,
             'loyalty_gift_id' => $cartItem->loyaltyGift?->id(),
+            // Surprise-wheel free item: the ₹0 line is marked on the bill and receipt.
+            'spin_reward' => $cartItem->freeReward,
             'currency_rate' => $this->currency_rate,
             'quantity' => $cartItem->qty ?: 1,
             'unit_price' => $cartItem->netUnitPrice(),

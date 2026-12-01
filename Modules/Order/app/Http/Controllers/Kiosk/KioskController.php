@@ -6,6 +6,7 @@ use DomainException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Http\Controllers\Controller;
@@ -272,13 +273,16 @@ class KioskController extends Controller
                 $this->branchId(),
                 $data['menu_id'],
                 $data['type'],
-                $data['items'],
+                $benefits['items'],
                 null,
                 false,
                 $benefits['customer_id'],
                 $benefits['voucher_code'],
             );
             $order = Order::withoutGlobalScopes()->findOrFail((int) ($result['id'] ?? 0));
+            if (! empty($benefits['free_reward'])) {
+                DB::table('vouchers')->where('code', $benefits['free_reward'])->increment('used');
+            }
 
             if ($whatsapp !== null) {
                 DB::table('orders')->where('id', $order->id)->update(['notify_whatsapp' => $whatsapp]);
@@ -464,10 +468,11 @@ class KioskController extends Controller
     }
 
     /**
-     * Prices the order with the optional coupon code, or the frequent-customer award when no coupon is typed.
+     * Prices the order with the optional coupon code, the surprise-wheel prize, or the frequent-customer award.
+     * Only one discount per order: a coupon or spin prize blocks the award and the other one.
      * The WhatsApp number (any order type) identifies the customer; the customer is saved if new.
      *
-     * @return array{customer_id: ?int, voucher_code: ?string, summary: array<string, mixed>}
+     * @return array{customer_id: ?int, voucher_code: ?string, items: array, free_reward: ?string, summary: array<string, mixed>}
      */
     private function benefits(Request $request, array $data): array
     {
@@ -482,49 +487,198 @@ class KioskController extends Controller
             }
         }
 
-        $plain = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId);
+        $items = $data['items'];
+        $plain = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $items, $customerId);
         $before = $this->total($plain);
+        // Above the spin threshold (items subtotal, before packing and delivery) the wheel replaces the frequent award.
+        $subtotal = $this->subtotalOf($plain);
+        $spinBill = $subtotal !== null && $subtotal > \Modules\Order\Services\Kiosk\KioskSpinWheel::THRESHOLD;
 
         $typed = trim((string) $request->input('voucher_code', ''));
+        $spinCode = trim((string) $request->input('spin_code', ''));
         $code = null;
         $source = null;
-        if ($typed !== '') {
+        $freeReward = null;
+        $prizeLabel = null;
+        $discount = null;
+        $freeItems = [];
+        $quote = $plain;
+
+        if ($spinCode !== '') {
+            if ($typed !== '') {
+                throw new DomainException('Only one discount per order. Remove the coupon code or the surprise prize.');
+            }
+            $spin = app(\Modules\Order\Services\Kiosk\KioskSpinWheel::class)->find($spinCode);
+            if (! $spin) {
+                throw new DomainException('Your surprise prize is no longer valid. Continue without it.');
+            }
+            $prizeLabel = (string) ($spin->meta['prize'] ?? 'Surprise prize');
+            if (($spin->meta['reward'] ?? null) === 'free_item') {
+                $productId = (int) $spin->meta['product_id'];
+                $items[] = [
+                    'line_id' => 'spin-free',
+                    'product_id' => $productId,
+                    'qty' => 1,
+                    'options' => [],
+                    'free_reward' => $spinCode,
+                ];
+                try {
+                    $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $items, $customerId);
+                } catch (\Throwable $e) {
+                    report($e);
+                    throw new DomainException('That free item is not available right now. Continue without it.');
+                }
+                $freeReward = $spinCode;
+                $source = 'spin_item';
+                // The free item stays on the bill at ₹0 as its own line. No discount is taken off the price.
+                $discount = 0.0;
+                $freeItems = [['name' => $this->productName($productId), 'prize' => $prizeLabel]];
+            } else {
+                try {
+                    $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $items, $customerId, $spinCode);
+                } catch (\Throwable $e) {
+                    report($e);
+                    throw new DomainException('Your surprise prize cannot be applied to this order. Continue without it.');
+                }
+                $code = $spinCode;
+                $source = 'spin';
+            }
+        } elseif ($typed !== '') {
             try {
-                $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId, $typed);
+                $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $items, $customerId, $typed);
             } catch (\Throwable $e) {
                 throw new DomainException('This coupon code cannot be applied to this order.');
             }
             $code = $typed;
             $source = 'coupon';
-        } else {
+        } elseif (! $spinBill) {
             $award = $customerId ? app(\Modules\Order\Services\Kiosk\KioskFrequentAward::class)->codeFor($customerId, $branchId, (float) $before) : null;
             if ($award) {
                 try {
-                    $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId, $award);
+                    $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $items, $customerId, $award);
                     $code = $award;
                     $source = 'award';
                 } catch (\Throwable $e) {
                     report($e);
                     $quote = $plain;
                 }
-            } else {
-                $quote = $plain;
             }
         }
 
         $after = $this->total($quote);
+        if ($discount === null) {
+            $discount = ($before !== null && $after !== null) ? round($before - $after, 2) : 0.0;
+        }
+
+        $applied = null;
+        if ($source !== null) {
+            $applied = ['code' => $source === 'spin_item' ? $freeReward : $code, 'source' => $source];
+            if ($prizeLabel !== null && str_starts_with($source, 'spin')) {
+                $applied['name'] = $prizeLabel;
+            }
+        }
+        $noDiscountYet = $typed === '' && $code === null && $spinCode === '';
 
         return [
             'customer_id' => $customerId,
             'voucher_code' => $code,
+            'items' => $items,
+            'free_reward' => $freeReward,
             'summary' => [
                 'total' => $after,
                 'before' => $before,
-                'discount' => ($before !== null && $after !== null) ? round($before - $after, 2) : 0.0,
-                'applied' => $code !== null ? ['code' => $code, 'source' => $source] : null,
+                'discount' => $discount,
+                'applied' => $applied,
                 'customer' => $customerId !== null,
+                // Packing exactly as the checkout charged it (flat per bill + per product), so the screen matches the invoice.
+                'packing' => $this->packing($quote),
+                'free_items' => $freeItems,
+                'award_hint' => ($customerId !== null && $noDiscountYet)
+                    ? app(\Modules\Order\Services\Kiosk\KioskFrequentAward::class)->hint($customerId, $before)
+                    : null,
+                'spin_eligible' => $noDiscountYet && $spinBill,
             ],
         ];
+    }
+
+    /** Product name in English (menu names are stored as translations). */
+    private function productName(int $productId): string
+    {
+        $raw = (string) DB::table('products')->where('id', $productId)->value('name');
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? (string) ($decoded['en'] ?? reset($decoded) ?? '') : $raw;
+    }
+
+    /** Items value from a quote: the bill total without packing, delivery and other charges (tax included, as on the menu). */
+    private function subtotalOf(array $quote): ?float
+    {
+        $total = $this->total($quote);
+        if ($total === null) {
+            return null;
+        }
+        $charges = (array) data_get($quote, 'pricing.charges', data_get($quote, 'body.pricing.charges', []));
+        $charged = 0.0;
+        foreach ($charges as $charge) {
+            $amount = $charge['amount']['amount'] ?? $charge['amount'] ?? 0;
+            $charged += is_numeric($amount) ? (float) $amount : 0.0;
+        }
+
+        return round($total - $charged, 2);
+    }
+
+    /** Surprise wheel: one spin per order session, only above the threshold and when no other discount applies. */
+    public function spin(Request $request): JsonResponse
+    {
+        $this->guard($request);
+        $data = $this->validatedOrder($request);
+
+        $sessionKey = (string) $request->input('spin_session', '');
+        if (! preg_match('/^[A-Za-z0-9-]{8,64}$/', $sessionKey)) {
+            return response()->json(['message' => 'The surprise wheel could not start. Refresh the page and try again.'], 422);
+        }
+
+        try {
+            $benefits = $this->benefits($request, $data);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        if (! ($benefits['summary']['spin_eligible'] ?? false)) {
+            return response()->json([
+                'message' => 'The surprise wheel opens for orders above ₹'.number_format(\Modules\Order\Services\Kiosk\KioskSpinWheel::THRESHOLD).' before packing and delivery, with no coupon applied.',
+            ], 422);
+        }
+
+        if (! Cache::add('kiosk_spin:'.$sessionKey, 1, now()->addHours(6))) {
+            return response()->json(['message' => 'You have already spun the wheel for this order.'], 422);
+        }
+        $prize = app(\Modules\Order\Services\Kiosk\KioskSpinWheel::class)->spin($this->branchId(), $data['menu_id'], $data['type']);
+        if ($prize === null) {
+            Cache::forget('kiosk_spin:'.$sessionKey);
+
+            return response()->json(['message' => 'No surprise prizes are available right now.'], 422);
+        }
+
+        return response()->json([
+            'index' => $prize['index'],
+            'label' => $prize['label'],
+            'code' => $prize['code'],
+            'segments' => \Modules\Order\Services\Kiosk\KioskSpinWheel::segments(),
+        ]);
+    }
+
+    private function packing(array $quote): ?float
+    {
+        $charges = data_get($quote, 'pricing.charges', data_get($quote, 'body.pricing.charges', []));
+        foreach ((array) $charges as $charge) {
+            if (($charge['code'] ?? null) === 'packing') {
+                $amount = $charge['amount']['amount'] ?? $charge['amount'] ?? null;
+
+                return is_numeric($amount) ? round((float) $amount, 2) : null;
+            }
+        }
+
+        return 0.0;
     }
 
     private function total(array $quote): ?float

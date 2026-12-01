@@ -11,8 +11,9 @@ final class CheckoutInput
     {
         return [
             'items' => ['required', 'array', 'min:1', 'max:500'],
-            'items.*' => ['required', 'array:line_id,product_id,qty,options,order_product_id,actions'],
+            'items.*' => ['required', 'array:line_id,product_id,qty,options,order_product_id,actions,free_reward'],
             'items.*.line_id' => ['required', 'string', 'max:100', 'distinct'],
+            'items.*.free_reward' => ['nullable', 'string', 'max:40'],
             'items.*.product_id' => ['required', 'integer', 'min:1'],
             'items.*.qty' => ['required', 'integer', 'min:0', 'max:'.($public ? '99' : '9999')],
             'items.*.options' => ['present', 'array'],

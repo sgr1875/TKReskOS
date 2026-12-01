@@ -27,7 +27,7 @@ final class KioskReceipt
             ->join('products as p', 'p.id', '=', 'op.product_id')
             ->where('op.order_id', $orderId)
             ->orderBy('op.id')
-            ->get(['p.name', 'op.quantity', 'op.unit_price', 'op.subtotal', 'op.tax_total', 'op.total']);
+            ->get(['p.name', 'op.spin_reward', 'op.quantity', 'op.unit_price', 'op.subtotal', 'op.tax_total', 'op.total']);
 
         $charges = DB::table('order_charges')->where('order_id', $orderId)
             ->get(['name', 'amount']);
@@ -37,6 +37,14 @@ final class KioskReceipt
 
         $payments = DB::table('payments')->where('order_id', $orderId)->whereNull('voided_at')
             ->get(['method', 'amount', 'transaction_id', 'received_at']);
+
+        // Discounts actually applied to this order (coupon, award or surprise wheel).
+        $discounts = DB::table('order_discounts as od')
+            ->leftJoin('vouchers as v', function ($j) {
+                $j->on('v.id', '=', 'od.discountable_id')->where('od.discountable_type', '=', 'Modules\\Voucher\\Models\\Voucher');
+            })
+            ->where('od.order_id', $orderId)
+            ->get(['od.amount', 'v.name as voucher_name', 'v.code as voucher_code', 'v.meta as voucher_meta']);
 
         $money = fn ($v) => round((float) $v, 2);
 
@@ -55,13 +63,17 @@ final class KioskReceipt
             'date' => CarbonImmutable::parse($order->created_at)->timezone($tz)->format('d M Y, h:i A'),
             'currency' => (string) ($order->currency ?: 'INR'),
             'lines' => $lines->map(fn ($l) => [
-                'name' => self::text($l->name),
+                'name' => self::text($l->name).($l->spin_reward ? ' (Part of spin wheel)' : ''),
                 'qty' => (int) $l->quantity,
                 'unit' => $money($l->unit_price),
                 'amount' => $money($l->total),
             ])->values()->all(),
             'items_subtotal' => $money($itemsSubtotal),
             'charges' => $charges->map(fn ($c) => ['name' => self::text($c->name), 'amount' => $money($c->amount)])->values()->all(),
+            'discounts' => $discounts->map(fn ($d) => [
+                'name' => self::discountLabel($d->voucher_name, $d->voucher_meta, $d->voucher_code),
+                'amount' => $money($d->amount),
+            ])->values()->all(),
             'taxes' => $taxes->map(fn ($t) => ['name' => self::text($t->name), 'amount' => $money($t->amount)])->values()->all(),
             'tax_total' => $money($taxTotal),
             'total' => $money($order->total),
@@ -82,6 +94,18 @@ final class KioskReceipt
             'card' => 'Card',
             default => ucfirst(str_replace('_', ' ', $method)),
         };
+    }
+
+    /** Receipt label for a discount: the surprise prize name when there is one, otherwise the voucher name or code. */
+    private static function discountLabel(mixed $name, mixed $meta, mixed $code): string
+    {
+        $m = is_string($meta) ? json_decode($meta, true) : (array) $meta;
+        if (is_array($m) && ! empty($m['prize'])) {
+            return 'Discount: '.(string) $m['prize'];
+        }
+        $label = self::text($name);
+
+        return 'Discount'.($label !== '' ? ': '.$label : ($code ? ': '.$code : ''));
     }
 
     private static function text(mixed $json): string

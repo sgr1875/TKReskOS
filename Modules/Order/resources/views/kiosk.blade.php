@@ -95,6 +95,26 @@
   .award-glow .award-text { font-size:18px; font-weight:600; }
   @keyframes awardGlow { 0%,100% { box-shadow:0 0 0 4px rgba(255,214,90,.35), 0 0 18px 6px rgba(255,200,60,.65), 0 0 46px 14px rgba(255,190,40,.45); } 50% { box-shadow:0 0 0 6px rgba(255,226,120,.5), 0 0 30px 12px rgba(255,210,80,.85), 0 0 70px 24px rgba(255,190,40,.6); } }
   @media (prefers-reduced-motion: reduce) { .award-glow { animation:none; } }
+  /* Surprise wheel */
+  .spin-box { max-width:460px; margin:12px auto; padding:14px 18px; border-radius:16px; text-align:center; color:#3b2600; background:linear-gradient(135deg,#FFF6C8,#FFD86B 55%,#F5B82E); border:3px solid #E0A526; }
+  .spin-box button { margin-top:8px; }
+  .spin-modal { position:fixed; inset:0; z-index:61; background:radial-gradient(circle at 50% 30%,rgba(60,40,0,.55),rgba(0,0,0,.8)); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .spin-card { position:relative; max-width:480px; width:100%; padding:26px 26px 22px; border-radius:24px; text-align:center; color:#2a1d05; background:linear-gradient(160deg,#fffdf5,#fbf1d2 60%,#f6e3a8); border:3px solid transparent; background-clip:padding-box; box-shadow:0 0 0 3px #d4a83a, 0 0 0 6px #fff3c4, 0 24px 60px rgba(0,0,0,.55); font-family:Georgia,'Times New Roman',serif; }
+  .spin-card::before { content:""; position:absolute; inset:0; border-radius:24px; background:linear-gradient(115deg,rgba(255,255,255,.7) 0%,rgba(255,255,255,0) 35%,rgba(255,255,255,0) 65%,rgba(255,255,255,.45) 100%); pointer-events:none; }
+  .spin-card h2 { margin:0 0 4px; font-size:26px; letter-spacing:.5px; color:#6b4a06; text-shadow:0 1px 0 #fff; }
+  .spin-sub { margin:0 0 10px; font-size:15px; font-style:italic; color:#6b5a2a; }
+  .spin-close { position:absolute; top:10px; right:12px; width:34px; height:34px; border-radius:50%; border:1px solid #c9a24a; background:#fff8e1; color:#6b4a06; font-size:20px; line-height:30px; cursor:pointer; }
+  .wheel-wrap { position:relative; width:350px; height:350px; margin:8px auto 4px; }
+  .wheel-rim { position:absolute; inset:0; border-radius:50%; padding:14px; background:conic-gradient(#fff3c4,#c9962b 12%,#fff8dc 25%,#b07a1c 38%,#f5deb0 50%,#c9962b 62%,#fff8dc 75%,#a86f16 88%,#fff3c4);
+    box-shadow:0 14px 34px rgba(0,0,0,.45), inset 0 2px 4px rgba(255,255,255,.9), inset 0 -3px 6px rgba(90,55,0,.45); }
+  .wheel-rim::after { content:""; position:absolute; top:8px; left:12%; width:76%; height:42%; border-radius:50%; background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.05)); pointer-events:none; }
+  .wheel { position:absolute; inset:14px; border-radius:50%; overflow:hidden; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55), inset 0 0 18px rgba(0,0,0,.25); transition:transform 4s cubic-bezier(.17,.67,.12,.99); }
+  .wheel::after { content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle,rgba(255,255,255,0) 52%,rgba(0,0,0,.18) 100%); pointer-events:none; }
+  .wheel .wl { position:absolute; left:50%; top:50%; width:0; height:0; }
+  .wheel .wl span { position:absolute; left:-66px; top:-112px; width:132px; text-align:center; color:#fff; font-weight:700; font-size:15px; letter-spacing:.3px; text-transform:uppercase; text-shadow:0 1px 2px rgba(0,0,0,.6); }
+  .wheel-hub { position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff8dc,#d4a83a 60%,#8a5d12); border:3px solid #fff7d6; box-shadow:0 4px 10px rgba(0,0,0,.45); z-index:3; display:flex; align-items:center; justify-content:center; color:#5a3b06; font-size:22px; }
+  .wheel-pointer { position:absolute; top:-6px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:18px solid transparent; border-right:18px solid transparent; border-top:36px solid #b8860b; filter:drop-shadow(0 3px 3px rgba(0,0,0,.45)); z-index:4; }
+  .wheel-pointer::after { content:""; position:absolute; top:-40px; left:-9px; width:0; height:0; border-left:9px solid transparent; border-right:9px solid transparent; border-top:0; }
   @media print {
     @page { size: 80mm auto; margin: 0; }
     body * { visibility: hidden; }
@@ -384,6 +404,7 @@
       <div class="line"><span>Items</span><strong id="payCount"></strong></div>
       <div class="line"><span>Packing charges (takeaway)</span><strong id="payPacking">—</strong></div>
       <div class="line" id="payDiscountLine" hidden><span id="payDiscountNote">Discount</span><strong id="payDiscount">—</strong></div>
+      <div id="payFree"></div>
       <div class="line"><span>Amount to pay (incl. tax)</span><span class="total" id="payTotal">—</span></div>
     </div>
     <div id="couponBox" class="center" style="max-width:460px;margin:12px auto;text-align:left;color:#fff">
@@ -402,6 +423,11 @@
         <input id="waNumber" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/\D/g,'')" style="flex:1;min-width:0;font-size:18px;padding:10px;color:#111;background:#fff;border:2px solid var(--accent);border-radius:0 8px 8px 0">
       </div>
       <div style="font-size:14px;margin-top:6px;opacity:.95">Type only your 10 digits. Leave blank for no message.</div>
+    </div>
+    <div id="spinBox" class="spin-box" hidden>
+      <div style="font-size:18px;font-weight:800">🎡 Surprise wheel unlocked!</div>
+      <div style="font-size:15px;margin-top:4px">Spin once for a 20% discount or a free beverage, dessert or mini breakfast.</div>
+      <button class="btn" id="spinOpen" type="button">Spin the wheel</button>
     </div>
     <div id="qrBox" class="center" hidden>
       <p>Customer scans this QR with any UPI app</p>
@@ -440,6 +466,36 @@
   </section>
 </main>
 
+<div id="hintModal" hidden style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div role="dialog" aria-modal="true" aria-labelledby="hintTitle" style="max-width:520px;width:100%;background:#fff;color:#1B2A20;border-radius:20px;padding:28px 26px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)">
+    <div style="font-size:44px" aria-hidden="true">🎁</div>
+    <h2 id="hintTitle" style="margin:6px 0 10px">You're so close to a surprise discount!</h2>
+    <p style="font-size:20px;margin:0 0 6px">Add <strong id="hintAmount" style="color:#0E7A3E">₹0.00</strong> more to your order and unlock it.</p>
+    <p style="font-size:15px;opacity:.75;margin:0 0 20px">Surprise discount applies to bills of <span id="hintMin">₹0.00</span> and above.</p>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn" id="hintAdd">Add more items</button>
+      <button class="btn" id="hintLater" style="background:#fff;color:#0E7A3E;border:2px solid #0E7A3E">Maybe later</button>
+    </div>
+  </div>
+</div>
+<div id="spinModal" class="spin-modal" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="spinTitle" class="spin-card">
+    <button class="spin-close" id="spinLater" type="button" aria-label="Close">×</button>
+    <h2 id="spinTitle">Surprise Wheel</h2>
+    <p class="spin-sub">One spin for your order. Win 20% off or a free treat.</p>
+    <div class="wheel-wrap">
+      <div class="wheel-rim"></div>
+      <div class="wheel" id="spinWheel"></div>
+      <div class="wheel-hub" aria-hidden="true">✦</div>
+      <div class="wheel-pointer" aria-hidden="true"></div>
+    </div>
+    <p id="spinMsg" style="font-size:19px;font-weight:700;min-height:28px;margin:8px 0 14px;color:#6b4a06">Tap Spin to try your luck!</p>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn" id="spinGo" type="button">Spin</button>
+      <button class="btn" id="spinDone" type="button" hidden>Continue</button>
+    </div>
+  </div>
+</div>
 <div id="toast" role="alert" hidden></div>
 <!-- Floating cart: total and count, visible while choosing items. Click opens the cart. -->
 <aside id="fcart" class="fcart" hidden>
@@ -844,18 +900,26 @@
       ? 'Let us notify when the order is ready and get random discount coupon'
       : 'Send me a WhatsApp message when my order is ready (optional)';
     $('payCount').textContent = items.reduce((a, i) => a + i.qty, 0) + ' item(s)';
-    $('payPacking').textContent = packing > 0 ? money(packing) : '—';
     $('payTotal').textContent = '…';
     $('payMsg').textContent = '';
     let r = await api('/kiosk/quote', orderBody());
+    if (!r.ok && spinCode) {
+      // A prize that cannot be applied any more is dropped; the order is priced without it.
+      $('couponMsg').textContent = firstError(r.data) || 'Your surprise prize could not be applied.';
+      spinCode = '';
+      r = await api('/kiosk/quote', orderBody());
+    }
     if (!r.ok && couponCode) {
       // A coupon that cannot be applied is dropped, and the order is priced without it.
       $('couponMsg').textContent = firstError(r.data) || 'This coupon code cannot be applied.';
       couponCode = '';
       r = await api('/kiosk/quote', orderBody());
     }
-    if (!r.ok) { $('payTotal').textContent = '—'; flash(firstError(r.data)); return; }
+    if (!r.ok) { $('payTotal').textContent = '—'; renderFreeItems([]); flash(firstError(r.data)); return; }
     $('payTotal').textContent = r.data.total != null ? money(r.data.total) : '—';
+    // Packing comes from the server quote, which includes the flat per-bill takeaway charge. Local sum is a fallback.
+    const pk = r.data.packing != null ? Number(r.data.packing) : packing;
+    $('payPacking').textContent = pk > 0 ? money(pk) : '—';
     const d = Number(r.data.discount || 0);
     $('payDiscountLine').hidden = !(d > 0);
     const applied = r.data.applied;
@@ -869,14 +933,126 @@
       awardCode = '';
     }
     if (d > 0) {
-      const label = applied && applied.source === 'award' ? 'Frequent customer award' : 'Coupon ' + (applied ? applied.code : '');
+      const label = applied && applied.source === 'award' ? 'Frequent customer award'
+        : (applied && String(applied.source).startsWith('spin') ? 'Surprise prize: ' + applied.name : 'Coupon ' + (applied ? applied.code : ''));
       $('payDiscountNote').textContent = label;
       $('payDiscount').textContent = '− ' + money(d);
       if (couponCode && applied && applied.code === couponCode) $('couponMsg').textContent = 'Coupon applied.';
     }
 
+    showAwardHint(r.data.award_hint);
+    showSpinBox(r.data.spin_eligible);
+    renderFreeItems(r.data.free_items || []);
+    if (applied && applied.source === 'spin_item') {
+      $('couponMsg').textContent = 'Free item added to your bill: ' + applied.name + '.';
+    } else if (applied && String(applied.source).startsWith('spin')) {
+      $('couponMsg').textContent = 'Surprise prize applied: ' + applied.name + '.';
+    }
     if (upiQr && r.data.total != null && paymentReady) showQr(Number(r.data.total));
   }
+
+  // Free surprise-wheel items: shown on the bill as their own ₹0 lines, marked as part of the spin wheel.
+  function renderFreeItems(items) {
+    const box = $('payFree');
+    box.innerHTML = '';
+    items.forEach((it) => {
+      const row = document.createElement('div');
+      row.className = 'line';
+      const left = document.createElement('span');
+      left.textContent = it.name + ' (Part of spin wheel: ' + it.prize + ')';
+      const right = document.createElement('strong');
+      right.textContent = money(0);
+      row.appendChild(left);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  // Gracious nudge when the bill is below the surprise-discount minimum. The amount follows the live bill.
+  // Shown again only when the amount needed changes, so it does not reappear on every re-price.
+  let hintKey = '';
+  function showAwardHint(h) {
+    if (!h) { hintKey = ''; $('hintModal').hidden = true; return; }
+    $('hintAmount').textContent = money(h.needed);
+    $('hintMin').textContent = money(h.min_bill);
+    if (hintKey === String(h.needed)) return;
+    hintKey = String(h.needed);
+    $('hintModal').hidden = false;
+  }
+  $('hintLater').onclick = () => { $('hintModal').hidden = true; };
+  $('hintAdd').onclick = () => { $('hintModal').hidden = true; show(3); };
+
+  // Surprise wheel: one spin per order. The server decides the prize and issues the voucher or free-item reward;
+  // the wheel only animates to the decided segment. Segment order must match KioskSpinWheel::PRIZES.
+  const SPIN_SEGMENTS = ['20% OFF', 'FREE Beverage', 'FREE Dessert', 'FREE Mini Breakfast'];
+  const SPIN_COLORS = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899'];
+  let spinCode = '';
+  let spinDone = false;
+  const newSpinSession = () => (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  let spinSession = newSpinSession();
+  (function buildWheel() {
+    const w = $('spinWheel');
+    // Segment colours with a thin ivory divider between slices.
+    w.style.background = 'conic-gradient(' + SPIN_COLORS.map((c, i) =>
+      c + ' ' + (i * 90) + 'deg ' + (i * 90 + 88) + 'deg, #fff8e7 ' + (i * 90 + 88) + 'deg ' + ((i + 1) * 90) + 'deg').join(',') + ')';
+    SPIN_SEGMENTS.forEach((text, i) => {
+      const holder = document.createElement('div');
+      holder.className = 'wl';
+      holder.style.transform = 'rotate(' + (i * 90 + 45) + 'deg)';
+      const label = document.createElement('span');
+      label.textContent = text;
+      holder.appendChild(label);
+      w.appendChild(holder);
+    });
+  })();
+  let spinPrompted = false;
+  function openSpinModal() {
+    $('spinModal').hidden = false;
+    $('spinMsg').textContent = 'Tap Spin to try your luck!';
+    $('spinGo').hidden = false;
+    $('spinGo').disabled = false;
+    $('spinDone').hidden = true;
+    $('spinLater').hidden = false;
+  }
+  function showSpinBox(eligible) {
+    const open = !!(eligible && !spinDone && !spinCode);
+    $('spinBox').hidden = !open;
+    // The wheel pops up once per order when the bill qualifies; the inline button reopens it.
+    if (open && !spinPrompted && $('spinModal').hidden && $('hintModal').hidden) {
+      spinPrompted = true;
+      openSpinModal();
+    }
+  }
+  $('spinOpen').onclick = openSpinModal;
+  $('spinLater').onclick = () => { $('spinModal').hidden = true; };
+  $('spinGo').onclick = async () => {
+    $('spinGo').disabled = true;
+    $('spinLater').hidden = true;
+    $('spinMsg').textContent = 'Spinning…';
+    const r = await api('/kiosk/spin', Object.assign(orderBody(), { spin_session: spinSession }));
+    if (!r.ok) {
+      $('spinMsg').textContent = firstError(r.data) || 'The wheel is not available right now.';
+      $('spinGo').hidden = true;
+      $('spinDone').hidden = false;
+      $('spinDone').textContent = 'Close';
+      return;
+    }
+    spinDone = true;
+    const turns = 360 * 6;
+    $('spinWheel').style.transform = 'rotate(' + (turns + (360 - (r.data.index * 90 + 45))) + 'deg)';
+    setTimeout(() => {
+      spinCode = r.data.code;
+      $('spinMsg').textContent = 'You won: ' + r.data.label + '!';
+      $('spinGo').hidden = true;
+      $('spinDone').hidden = false;
+      $('spinDone').textContent = 'Continue';
+      $('spinBox').hidden = true;
+      renderPay();
+    }, 4200);
+  };
+  $('spinDone').onclick = () => { $('spinModal').hidden = true; };
 
   // Dynamic QR for this order's amount, built from the UPI ID in Settings. Staff confirm with the customer's UTR.
   function showQr(amount) {
@@ -934,6 +1110,7 @@
     const wa = $('waNumber').value.trim();
     if (wa) body.whatsapp = wa;
     if (couponCode) body.voucher_code = couponCode;
+    if (spinCode) body.spin_code = spinCode;
     return body;
   }
   $('payBtn').onclick = async () => {
@@ -1005,6 +1182,7 @@
     box.append(hr());
     box.append(row('Items subtotal', money(rc.items_subtotal)));
     rc.charges.forEach((c) => box.append(row(c.name, money(c.amount))));
+    (rc.discounts || []).forEach((d) => box.append(row(d.name, '-' + money(d.amount), 'b')));
     rc.taxes.forEach((t) => box.append(row(t.name, money(t.amount))));
     box.append(hr());
     box.append(row('TOTAL', money(rc.total), 'big'));
@@ -1016,7 +1194,7 @@
   }
 
   // Step 6
-  $('newOrder').onclick = () => { state.type = null; state.cart = {}; state.menuId = state.menus[0]?.id ?? null; state.catId = null; updateCount(); show(2); };
+  $('newOrder').onclick = () => { hintKey = ''; $('hintModal').hidden = true; spinCode = ''; spinDone = false; spinPrompted = false; spinSession = newSpinSession(); $('spinBox').hidden = true; $('spinModal').hidden = true; state.type = null; state.cart = {}; state.menuId = state.menus[0]?.id ?? null; state.catId = null; updateCount(); show(2); };
 
   // Boot
   buildPad(); drawDots();
