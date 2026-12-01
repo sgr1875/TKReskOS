@@ -31,6 +31,7 @@ class UserResource extends JsonResource
             'birthdate' => $this->birthdate?->format('Y-m-d'),
             'note' => $this->note,
             'customer_type' => $this->customer_type?->toTrans(),
+            'orders_count' => $this->orders_count,
             'registration_number' => $this->registration_number,
             'vat_tin' => $this->vat_tin,
             'is_active' => $this->is_active,

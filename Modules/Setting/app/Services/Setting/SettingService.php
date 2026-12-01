@@ -323,6 +323,7 @@ class SettingService implements SettingServiceInterface
                 'temp_close' => (array) setting('kiosk_temp_close', ['active' => false, 'reason' => '']),
                 'temp_close_reasons' => config('kiosk.temp_close_reasons', []),
                 'emergency_open' => (bool) setting('kiosk_emergency_open', config('kiosk.emergency_open', false)),
+                'frequent_award' => \Modules\Order\Services\Kiosk\KioskFrequentAward::config(),
             ],
             SettingSection::Pwa => [
                 'pwa_enabled' => (bool) ($settings['pwa_enabled'] ?? false),
@@ -498,6 +499,9 @@ class SettingService implements SettingServiceInterface
                 'kiosk_emergency_open' => $emergencyOpen,
                 'kiosk_refresh_token' => $refreshToken,
                 'kiosk_lock_epoch' => $lockEpoch,
+                'kiosk_frequent_award' => array_key_exists('frequent_award', $data)
+                    ? \Modules\Order\Services\Kiosk\KioskFrequentAward::normalize((array) $data['frequent_award'])
+                    : \Modules\Order\Services\Kiosk\KioskFrequentAward::config(),
             ];
         }
 

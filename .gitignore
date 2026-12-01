@@ -53,3 +53,6 @@ Thumbs.db
 /tmp
 /test-results
 /.well-known/acme-challenge/*
+
+# Playwright MCP snapshots
+.playwright-mcp/

@@ -30,10 +30,10 @@ final class KioskOrderService
      * @param  list<array{product_id: int, qty: int}>  $items
      * @return array<string, mixed> the checkout quote
      */
-    public function quote(int $branchId, int $menuId, string $type, array $items): array
+    public function quote(int $branchId, int $menuId, string $type, array $items, ?int $customerId = null, ?string $voucherCode = null): array
     {
         $session = $this->kiosk->sessionForBranch($branchId);
-        [$base] = $this->base($branchId, $menuId, $type, $items, $session);
+        [$base] = $this->base($branchId, $menuId, $type, $items, $session, null, false, $customerId, $voucherCode);
 
         return $this->checkout->quote($base);
     }
@@ -42,10 +42,10 @@ final class KioskOrderService
      * @param  list<array{product_id: int, qty: int}>  $items
      * @return array<string, mixed> the checkout result
      */
-    public function place(int $branchId, int $menuId, string $type, array $items, ?string $source = null, bool $sendToKitchen = false): array
+    public function place(int $branchId, int $menuId, string $type, array $items, ?string $source = null, bool $sendToKitchen = false, ?int $customerId = null, ?string $voucherCode = null): array
     {
         $session = $this->kiosk->sessionForBranch($branchId);
-        [$base, $owner] = $this->base($branchId, $menuId, $type, $items, $session, $source, $sendToKitchen);
+        [$base, $owner] = $this->base($branchId, $menuId, $type, $items, $session, $source, $sendToKitchen, $customerId, $voucherCode);
         Auth::guard()->setUser($owner);
 
         // The checkout requires a price quote first; submit must present its token for the same items.
@@ -91,7 +91,7 @@ final class KioskOrderService
      * @param  array{session_id: int, register_id: int}  $session
      * @return array{0: array<string, mixed>, 1: User}
      */
-    private function base(int $branchId, int $menuId, string $type, array $items, array $session, ?string $source = null, bool $sendToKitchen = false): array
+    private function base(int $branchId, int $menuId, string $type, array $items, array $session, ?string $source = null, bool $sendToKitchen = false, ?int $customerId = null, ?string $voucherCode = null): array
     {
         if (! in_array($type, self::TYPES, true)) {
             throw new DomainException('Kiosk orders are dine-in or takeaway only.');
@@ -119,7 +119,16 @@ final class KioskOrderService
             ];
         }
 
+        $extra = [];
+        if ($customerId !== null) {
+            $extra['customer_id'] = $customerId;
+        }
+        if ($voucherCode !== null && $voucherCode !== '') {
+            $extra['voucher_code'] = $voucherCode;
+        }
+
         return [[
+            ...$extra,
             'branch_id' => $branchId,
             'menu_id' => $menuId,
             'register_id' => $session['register_id'],

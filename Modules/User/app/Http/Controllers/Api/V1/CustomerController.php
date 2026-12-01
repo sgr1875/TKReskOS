@@ -76,6 +76,18 @@ class CustomerController extends Controller
     /**
      * This method deletes the User model based on the provided ids.
      */
+    /** Move a customer between Regular, VIP and Corporate from the customer list. */
+    public function updateType(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'customer_type' => ['required', \Illuminate\Validation\Rule::enum(\Modules\User\Enums\CustomerType::class)],
+        ]);
+
+        $type = $this->service->updateCustomerType($id, $data['customer_type']);
+
+        return ApiResponse::success(['id' => $id, 'customer_type' => $type->value], 'Customer type updated.');
+    }
+
     public function destroy(string $ids): JsonResponse
     {
         return ApiResponse::destroyed(

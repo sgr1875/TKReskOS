@@ -134,6 +134,10 @@ Route::prefix('aggregators')
         Route::delete('item-maps/{id}', 'deleteItemMap')->whereNumber('id')->middleware('can:admin.products.edit');
         Route::post('simulate', 'simulate')->middleware('can:admin.orders.update_status');
     });
+Route::post('whatsapp/customers/sync', [\Modules\Order\Http\Controllers\Api\V1\WhatsAppCustomerController::class, 'sync'])
+    ->withoutMiddleware('auth')
+    ->middleware('throttle:60,1');
+
 Route::prefix('aggregators/settlements')
     ->controller(AggregatorSettlementController::class)
     ->group(function () {

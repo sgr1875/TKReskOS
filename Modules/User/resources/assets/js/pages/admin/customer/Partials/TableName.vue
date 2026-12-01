@@ -1,7 +1,35 @@
 <script lang="ts" setup>
-import TableEnum from '@/modules/core/components/Table/Partials/TableEnum.vue'
+import { computed, ref } from 'vue'
+import { http } from '@/modules/core/api/http.ts'
 
-defineProps<{ item: any }>()
+const props = defineProps<{ item: any }>()
+
+// Click the status to move to the next type: Regular -> VIP -> Corporate -> Regular.
+const TYPES = [
+  { id: 'regular', name: 'Regular', color: 'grey' },
+  { id: 'vip', name: 'VIP', color: 'amber-darken-2' },
+  { id: 'corporate', name: 'Corporate', color: 'info' },
+]
+const busy = ref(false)
+const current = computed(() => {
+  const id = props.item.customer_type?.id ?? props.item.customer_type ?? 'regular'
+  return TYPES.find(t => t.id === id) ?? TYPES[0]
+})
+
+async function cycle() {
+  if (busy.value) return
+  const next = TYPES[(TYPES.findIndex(t => t.id === current.value.id) + 1) % TYPES.length]
+  const previous = props.item.customer_type
+  props.item.customer_type = { id: next.id, name: next.name }
+  busy.value = true
+  try {
+    await http.patch(`/v1/customers/${props.item.id}/customer-type`, { customer_type: next.id })
+  } catch {
+    props.item.customer_type = previous
+  } finally {
+    busy.value = false
+  }
+}
 </script>
 
 <template>
@@ -17,11 +45,18 @@ defineProps<{ item: any }>()
         <div class="font-weight-bold">
           {{ item.name }}
         </div>
-        <TableEnum
+        <VChip
           v-if="item.customer_type"
-          column="customer_type"
-          :item="item"
-        />
+          size="small"
+          variant="tonal"
+          :color="current.color"
+          :disabled="busy"
+          class="customer-type-chip"
+          :title="'Click to change to the next type'"
+          @click.stop="cycle"
+        >
+          {{ current.name }}
+        </VChip>
       </div>
       <div
         v-if="item.username"

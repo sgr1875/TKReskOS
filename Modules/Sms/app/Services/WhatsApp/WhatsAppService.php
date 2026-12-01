@@ -165,6 +165,30 @@ class WhatsAppService
     }
 
     /**
+     * Image with a caption (Evolution only). Sent as base64 so WhatsApp does not need to fetch the URL.
+     *
+     * @return array<string, mixed>
+     */
+    public function sendImage(string $number, string $jpegBytes, string $caption): array
+    {
+        $response = $this->evolutionClient()->post(
+            $this->evolutionUrl('message/sendMedia/'.$this->evolutionInstance()),
+            [
+                'number' => $this->normalizeNumber($number),
+                'mediatype' => 'image',
+                'mimetype' => 'image/jpeg',
+                'caption' => $caption,
+                'media' => base64_encode($jpegBytes),
+                'fileName' => 'VIP_Upgrade.jpg',
+            ],
+        );
+
+        $this->assertOk($response, 'WhatsApp image was not sent');
+
+        return $response->json() ?? [];
+    }
+
+    /**
      * Free text through Evolution API.
      *
      * @return array<string, mixed>
@@ -246,6 +270,51 @@ class WhatsAppService
         }
 
         return $digits;
+    }
+
+    /**
+     * Display name WhatsApp shows for a number (Evolution only). Returns null when unknown or on any error,
+     * so callers can fall back to the number.
+     */
+    public function contactName(string $number): ?string
+    {
+        if ($this->provider() !== WhatsAppProvider::Evolution) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $number) ?? '';
+        if (strlen($digits) < 8 || strlen($digits) > 15) {
+            return null;
+        }
+
+        try {
+            $response = $this->evolutionClient()->post(
+                $this->evolutionUrl('chat/findContacts/'.$this->evolutionInstance()),
+                ['where' => ['remoteJid' => $digits.'@s.whatsapp.net']],
+            );
+            if ($response->successful()) {
+                foreach ((array) ($response->json() ?? []) as $row) {
+                    $name = trim((string) ($row['pushName'] ?? ''));
+                    if ($name !== '') {
+                        return $name;
+                    }
+                }
+            }
+
+            $response = $this->evolutionClient()->post(
+                $this->evolutionUrl('chat/fetchProfile/'.$this->evolutionInstance()),
+                ['number' => $digits],
+            );
+            if ($response->successful()) {
+                $name = trim((string) ($response->json('name') ?? ''));
+
+                return $name !== '' ? $name : null;
+            }
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return null;
     }
 
     private function evolutionClient(): PendingRequest

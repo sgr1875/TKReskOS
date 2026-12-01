@@ -18,6 +18,12 @@ const tempClose = ref<{ active: boolean, reason: string | null }>({ active: fals
 const tempCloseReasons = ref<string[]>([])
 // Urgent opening: the kiosk accepts orders outside opening hours and ignores the temporary close.
 const emergencyOpen = ref(false)
+// Frequent-customer award (kiosk): percentage voucher for customers identified by WhatsApp number.
+const award = ref({ enabled: false, min_previous_visits: 2, mode: 'random', percent: 10, min_percent: 5, max_percent: 15, min_bill: 0 })
+const awardModes = [
+  { title: 'Random within a range', value: 'random' },
+  { title: 'Fixed percentage', value: 'fixed' },
+]
 
 type DayKey = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 interface DayHours { closed: boolean, open: string, close: string }
@@ -46,6 +52,7 @@ onMounted(async () => {
       tempClose.value = { active: Boolean(response.settings.temp_close?.active), reason: response.settings.temp_close?.reason || null }
       tempCloseReasons.value = response.settings.temp_close_reasons ?? []
       emergencyOpen.value = Boolean(response.settings.emergency_open)
+      if (response.settings.frequent_award) award.value = { ...award.value, ...response.settings.frequent_award }
     } else if (response !== false) {
       error.value = 'Could not read the categories from the server.'
     } else {
@@ -82,6 +89,7 @@ async function save() {
       hours: hours.value,
       temp_close: { active: tempClose.value.active, reason: tempClose.value.active ? tempClose.value.reason : null },
       emergency_open: emergencyOpen.value,
+      frequent_award: { ...award.value },
     })
     saved.value = true
   } catch {
@@ -94,6 +102,42 @@ async function save() {
 
 <template>
   <div>
+    <VCard class="mb-4">
+      <VCardTitle>Frequent customer award</VCardTitle>
+      <VCardText>
+        <p class="text-medium-emphasis mb-3">
+          Customers who give their WhatsApp number at the kiosk get a single-use percentage voucher after they have paid for enough earlier visits.
+          Without a coupon typed in, the award is applied automatically.
+        </p>
+        <VSwitch v-model="award.enabled" color="success" label="Frequent customer award is ON" hide-details class="mb-4" />
+        <VRow>
+          <VCol cols="12" md="4">
+            <VTextField v-model.number="award.min_previous_visits" type="number" min="0" max="100" label="Earlier paid visits needed" hint="2 means the award starts on the 3rd visit" persistent-hint />
+          </VCol>
+          <VCol cols="12" md="4">
+            <VSelect v-model="award.mode" :items="awardModes" item-title="title" item-value="value" label="Percentage" />
+          </VCol>
+          <VCol cols="12" md="4">
+            <VTextField v-model.number="award.min_bill" type="number" min="0" label="Minimum bill" prefix="₹" />
+          </VCol>
+          <VCol v-if="award.mode === 'fixed'" cols="12" md="4">
+            <VTextField v-model.number="award.percent" type="number" min="0" max="100" step="0.5" label="Fixed percent" suffix="%" />
+          </VCol>
+          <template v-else>
+            <VCol cols="12" md="4">
+              <VTextField v-model.number="award.min_percent" type="number" min="0" max="100" step="0.5" label="Lowest percent" suffix="%" />
+            </VCol>
+            <VCol cols="12" md="4">
+              <VTextField v-model.number="award.max_percent" type="number" min="0" max="100" step="0.5" label="Highest percent" suffix="%" />
+            </VCol>
+          </template>
+        </VRow>
+      </VCardText>
+      <VCardActions>
+        <VSpacer />
+        <VBtn color="primary" :loading="saving" :disabled="loading" @click="save">Save</VBtn>
+      </VCardActions>
+    </VCard>
     <VCard class="mb-4">
       <VCardTitle>Urgent opening</VCardTitle>
       <VCardText>

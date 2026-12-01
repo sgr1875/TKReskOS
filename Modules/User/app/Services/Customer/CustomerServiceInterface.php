@@ -2,6 +2,7 @@
 
 namespace Modules\User\Services\Customer;
 
+use Modules\User\Enums\CustomerType;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -60,6 +61,13 @@ interface CustomerServiceInterface extends TableExportSourceInterface
      * @throws ModelNotFoundException
      */
     public function update(int $id, array $data): User;
+
+    /**
+     * Change only the customer type (regular, vip, corporate).
+     *
+     * @throws ModelNotFoundException
+     */
+    public function updateCustomerType(int $id, string $type): CustomerType;
 
     /**
      * Destroy resource's by given id.

@@ -984,11 +984,11 @@ onBeforeUnmount(() => {
   --v-theme-warning: 242, 140, 40;
   min-block-size: calc(100vh - 120px);
   padding: 18px 20px 28px;
-  border-radius: 22px;
+  border-radius: 0;
   background:
-    radial-gradient(circle at 0% 0%, rgb(242 140 40 / 14%) 0%, transparent 38%),
-    radial-gradient(circle at 100% 100%, rgb(30 142 78 / 12%) 0%, transparent 40%),
-    #fff8ee;
+    radial-gradient(circle at 0% 0%, rgb(242 140 40 / 8%) 0%, transparent 38%),
+    radial-gradient(circle at 100% 100%, rgb(30 142 78 / 10%) 0%, transparent 42%),
+    linear-gradient(160deg, #eef8f2 0%, #e3f2e9 100%);
   color: #14301d;
 }
 

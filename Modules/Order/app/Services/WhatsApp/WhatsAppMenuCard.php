@@ -143,9 +143,18 @@ class WhatsAppMenuCard
 
     private static function font(bool $bold = false): string
     {
-        $path = $bold ? 'C:/Windows/Fonts/arialbd.ttf' : 'C:/Windows/Fonts/arial.ttf';
+        // Arial on Windows; Liberation Sans (metric-compatible with Arial) on Linux servers.
+        $candidates = $bold
+            ? ['C:/Windows/Fonts/arialbd.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf']
+            : ['C:/Windows/Fonts/arial.ttf', '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'];
 
-        return is_file($path) ? $path : throw new RuntimeException('Font not found: '.$path);
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        throw new RuntimeException('No menu card font found; tried: '.implode(', ', $candidates));
     }
 
     private static function colour($img, array $rgb): int

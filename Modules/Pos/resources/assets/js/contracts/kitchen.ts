@@ -32,7 +32,7 @@ export interface KitchenOrder {
   type: KitchenEnum
   source_badge?: KitchenEnum | null
   table?: { id: number; name: string | null } | null
-  customer?: { name: string } | null
+  customer?: { name: string; customer_type?: string | { id: string } | null } | null
   notes?: string | null
   created_at?: string | null
   preparation_started_at?: string | null

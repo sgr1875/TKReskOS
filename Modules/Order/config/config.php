@@ -27,6 +27,7 @@ return [
     // WhatsApp ordering: Evolution webhook token. Set WHATSAPP_ORDER_WEBHOOK_TOKEN in .env (never commit the value).
     'whatsapp_orders' => [
         'webhook_token' => env('WHATSAPP_ORDER_WEBHOOK_TOKEN'),
+        'customer_sync_token' => env('WHATSAPP_CUSTOMER_SYNC_TOKEN'),
         'upi_id' => env('WHATSAPP_UPI_ID'),
         'upi_name' => env('WHATSAPP_UPI_NAME'),
     ],

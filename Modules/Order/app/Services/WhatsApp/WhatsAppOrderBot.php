@@ -374,7 +374,8 @@ class WhatsAppOrderBot
 
     private function menuId(int $branchId): ?int
     {
-        $id = DB::table('menus')->where('branch_id', $branchId)->orderBy('id')->value('id');
+        // Prefer an active menu; an inactive menu can have the lowest id and no sellable items.
+        $id = DB::table('menus')->where('branch_id', $branchId)->orderByDesc('is_active')->orderBy('id')->value('id');
 
         return $id ? (int) $id : null;
     }

@@ -24,21 +24,29 @@ class UpdateOrderProductStatus
             ->whereNotIn('status', [OrderProductStatus::Cancelled, OrderProductStatus::Refunded]);
 
         switch ($event->status->value) {
+            // Timestamps come from now() (app timezone), not CURRENT_TIMESTAMP: MySQL's session clock is UTC,
+            // which made preparation start times look 5h30m early and marked fresh items as delayed.
             case OrderStatus::Preparing->value:
-                $query
+                $event->order->products()
+                    ->whereNotIn('status', [OrderProductStatus::Cancelled, OrderProductStatus::Refunded])
                     ->where('status', OrderProductStatus::Pending)
-                    ->update([
-                        'status' => $event->status,
-                        'preparation_started_at' => DB::raw('COALESCE(preparation_started_at, CURRENT_TIMESTAMP)'),
-                    ]);
+                    ->whereNull('preparation_started_at')
+                    ->update(['preparation_started_at' => now()]);
+                $event->order->products()
+                    ->whereNotIn('status', [OrderProductStatus::Cancelled, OrderProductStatus::Refunded])
+                    ->where('status', OrderProductStatus::Pending)
+                    ->update(['status' => $event->status]);
                 break;
             case OrderStatus::Ready->value:
-                $query
+                $event->order->products()
+                    ->whereNotIn('status', [OrderProductStatus::Cancelled, OrderProductStatus::Refunded])
                     ->where('status', OrderProductStatus::Preparing)
-                    ->update([
-                        'status' => $event->status,
-                        'prepared_at' => DB::raw('COALESCE(prepared_at, CURRENT_TIMESTAMP)'),
-                    ]);
+                    ->whereNull('prepared_at')
+                    ->update(['prepared_at' => now()]);
+                $event->order->products()
+                    ->whereNotIn('status', [OrderProductStatus::Cancelled, OrderProductStatus::Refunded])
+                    ->where('status', OrderProductStatus::Preparing)
+                    ->update(['status' => $event->status]);
                 break;
             case OrderStatus::Served->value:
                 $query
@@ -67,10 +75,11 @@ class UpdateOrderProductStatus
         if ($event->status === OrderStatus::Preparing) {
             $event->order->newQuery()
                 ->whereKey($event->order->id)
-                ->update([
-                    'preparation_started_at' => DB::raw('COALESCE(preparation_started_at, CURRENT_TIMESTAMP)'),
-                    'prepared_at' => null,
-                ]);
+                ->whereNull('preparation_started_at')
+                ->update(['preparation_started_at' => now()]);
+            $event->order->newQuery()
+                ->whereKey($event->order->id)
+                ->update(['prepared_at' => null]);
 
             $event->order->setAttribute(
                 'preparation_started_at',

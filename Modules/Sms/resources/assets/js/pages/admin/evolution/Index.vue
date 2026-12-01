@@ -49,6 +49,14 @@ async function load() {
   error.value = null
   try {
     applyOverview((await api.evolutionOverview()).data.body)
+    // Show each connected number's live state on load, so a paired instance is not shown as blank.
+    await Promise.allSettled(
+      branches.value
+        .filter((b) => b.instance_name)
+        .map(async (b) => {
+          panel(b.id).state = (await api.evolutionStatus(b.id)).data.body.state
+        }),
+    )
   } catch (e) {
     error.value = errorText(e)
   } finally {
@@ -239,7 +247,8 @@ onMounted(load)
                 <VBtn v-if="!branch.instance_name" color="primary" :loading="panel(branch.id).busy" @click="createInstance(branch.id)">
                   Create instance
                 </VBtn>
-                <VBtn v-else variant="tonal" :loading="panel(branch.id).busy" @click="refreshQr(branch.id)">Show QR code</VBtn>
+                <VBtn v-else-if="panel(branch.id).state !== 'open'" variant="tonal" :loading="panel(branch.id).busy" @click="refreshQr(branch.id)">Show QR code</VBtn>
+                <VChip v-else color="success" variant="flat" class="align-self-center">Connected</VChip>
                 <VBtn v-if="branch.instance_name" variant="text" :loading="panel(branch.id).busy" @click="checkStatus(branch.id)">Check status</VBtn>
                 <VBtn v-if="branch.instance_name" variant="text" color="error" :loading="panel(branch.id).busy" @click="logout(branch.id)">Log out number</VBtn>
               </div>

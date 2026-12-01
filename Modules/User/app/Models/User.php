@@ -41,6 +41,7 @@ use Modules\User\Enums\CustomerType;
 use Modules\User\Enums\DefaultRole;
 use Modules\User\Enums\GenderType;
 use Modules\User\Enums\TwoFactorMethod;
+use Modules\User\Events\CustomerBecameVip;
 use Modules\User\Traits\HasRoles;
 use Nwidart\Modules\Facades\Module;
 use Yadahan\AuthenticationLog\AuthenticationLogable;
@@ -97,11 +98,24 @@ class User extends Authenticatable implements ModelExportDefinitionInterface, Pa
         PasskeyAuthenticatable,
         SoftDeletes;
 
+    /** Customer's orders, counted on the customers list. */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(\Modules\Order\Models\Order::class, 'customer_id');
+    }
+
     /**
      * Prevent alternate account-edit paths from silently redirecting an enrolled factor.
      */
     protected static function booted(): void
     {
+        static::saved(function (User $user): void {
+            // Fires once each time a customer is switched to VIP (or created as VIP), not on every save.
+            if ($user->wasChanged('customer_type') && $user->customer_type === CustomerType::Vip) {
+                event(new CustomerBecameVip($user));
+            }
+        });
+
         static::updating(function (User $user): void {
             if ($user->getOriginal('two_factor_confirmed_at') === null) {
                 return;

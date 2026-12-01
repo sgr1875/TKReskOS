@@ -55,6 +55,9 @@ class EventServiceProvider extends ServiceProvider
             CreateOrderCreditNote::class,
             SendOrderVoidedNotification::class,
         ],
+        \Modules\User\Events\CustomerBecameVip::class => [
+            \Modules\Order\Listeners\SendVipUpgradeWhatsApp::class,
+        ],
         OrderCreated::class => [
             SnapshotOrderStock::class,
             SendOrderCreatedNotification::class,

@@ -105,6 +105,7 @@ Route::controller(CustomerController::class)
         Route::get('/{id}', 'show')->middleware('permission:admin.customers.show|admin.customers.edit');
         Route::post('/', 'store')->middleware('can:admin.customers.create');
         Route::put('/{id}', 'update')->middleware('can:admin.customers.edit');
+        Route::patch('/{id}/customer-type', 'updateType')->whereNumber('id')->middleware('can:admin.customers.edit');
         Route::delete('/{ids}', 'destroy')->middleware('can:admin.customers.destroy');
         Route::get('/form/meta', 'getFormMeta')->middleware('permission:admin.customers.edit|admin.customers.create');
     });

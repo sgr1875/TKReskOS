@@ -89,6 +89,12 @@
   .receipt .hr { border-top:1px dashed #000; margin:4px 0; }
   .receipt .row { display:flex; justify-content:space-between; gap:8px; }
   .receipt .big { font-size:18px; font-weight:800; }
+  /* Frequent-customer award: gold panel with a pulsing golden glow. */
+  .award-glow { max-width:460px; margin:18px auto 6px; padding:16px 20px; border-radius:16px; color:#3b2600; background:linear-gradient(135deg,#FFF6C8 0%,#FFD86B 45%,#F5B82E 100%); border:3px solid #E0A526; box-shadow:0 0 0 4px rgba(255,214,90,.35), 0 0 18px 6px rgba(255,200,60,.65), 0 0 46px 14px rgba(255,190,40,.45); animation:awardGlow 2.4s ease-in-out infinite; }
+  .award-glow .award-title { font-size:22px; font-weight:800; margin-bottom:6px; text-shadow:0 1px 0 rgba(255,255,255,.6); }
+  .award-glow .award-text { font-size:18px; font-weight:600; }
+  @keyframes awardGlow { 0%,100% { box-shadow:0 0 0 4px rgba(255,214,90,.35), 0 0 18px 6px rgba(255,200,60,.65), 0 0 46px 14px rgba(255,190,40,.45); } 50% { box-shadow:0 0 0 6px rgba(255,226,120,.5), 0 0 30px 12px rgba(255,210,80,.85), 0 0 70px 24px rgba(255,190,40,.6); } }
+  @media (prefers-reduced-motion: reduce) { .award-glow { animation:none; } }
   @media print {
     @page { size: 80mm auto; margin: 0; }
     body * { visibility: hidden; }
@@ -134,11 +140,108 @@
   .choice.on { background:var(--accent); color:#fff; border-color:var(--accent); }
   .choice .plus { font-size:13px; opacity:.8; margin-left:6px; }
   [hidden] { display:none !important; }
+
+  /* ---- Theme: deep green + saffron, glossy glass, glowing edges (matches thayar.in) ---- */
+  :root { --accent:#0B5D3B; --accent-deep:#042A1A; --saffron:#F4A300; --saffron-deep:#D98E00; --saffron-light:#FFC94D; --bg:#0B5D3B; --line:rgba(11,93,59,.18); }
+  html,body { background:
+      radial-gradient(1100px 650px at 8% -8%, rgba(244,163,0,.34), transparent 60%),
+      radial-gradient(1000px 780px at 108% 108%, rgba(20,136,79,.55), transparent 60%),
+      linear-gradient(160deg, #042A1A 0%, #0B5D3B 55%, #0A4A30 100%);
+    background-attachment:fixed; }
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:linear-gradient(115deg, rgba(255,255,255,.09) 0%, transparent 35%, transparent 65%, rgba(255,255,255,.05) 100%); }
+  main, header, #toast, #hoursChip { position:relative; z-index:1; }
+  .fcart { z-index:6; }
+
+  /* header: glossy metallic bar with a saffron edge glow */
+  header { background:
+      linear-gradient(180deg, rgba(255,255,255,.26) 0%, rgba(255,255,255,.04) 48%, rgba(0,0,0,.08) 100%),
+      linear-gradient(180deg, #14884F 0%, #0B5D3B 60%, #042A1A 100%);
+    border-bottom:2px solid var(--saffron-light);
+    box-shadow:0 0 26px rgba(244,163,0,.35), 0 6px 18px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.45); }
+  header h1 { letter-spacing:.02em; }
+  .clock { background:rgba(4,42,26,.55); border:1px solid rgba(255,201,77,.45); box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 0 14px rgba(244,163,0,.25); }
+
+  /* primary buttons: saffron gloss with a glowing rim */
+  .btn { background:
+      linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 48%),
+      linear-gradient(145deg, #FFE08A 0%, #F4A300 52%, #D98E00 100%);
+    color:#1B2A20;
+    box-shadow:0 0 0 1px rgba(255,255,255,.5) inset, 0 10px 24px rgba(0,0,0,.3), 0 0 26px rgba(244,163,0,.45);
+    transition:transform .2s ease, box-shadow .2s ease; }
+  .btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 0 0 1px rgba(255,255,255,.6) inset, 0 14px 30px rgba(0,0,0,.35), 0 0 40px rgba(244,163,0,.6); }
+  .btn:active:not(:disabled) { transform:scale(.98); }
+  .btn.ghost { background:linear-gradient(180deg, rgba(255,255,255,.32), rgba(255,255,255,.1)); color:#fff; border:1px solid rgba(255,255,255,.5);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 8px 18px rgba(0,0,0,.25); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .btn.ghost:hover:not(:disabled) { border-color:var(--saffron-light); box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 0 22px rgba(244,163,0,.45); }
+
+  /* category rail and pills: frosted glass */
+  .cats { background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); border:1px solid rgba(255,255,255,.34);
+    backdrop-filter:blur(18px) saturate(160%); -webkit-backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:0 18px 36px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.3); }
+  .cats .tab { color:#fff; }
+  .cats .tab:hover { background:rgba(255,255,255,.12); }
+  .cats .tab.on { background:linear-gradient(180deg,#FFE08A,#F4A300 55%,#D98E00); color:#1B2A20; font-weight:700;
+    box-shadow:0 0 18px rgba(244,163,0,.5), inset 0 1px 0 rgba(255,255,255,.6); }
+  .tab { background:linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.08)); color:#fff; border:1px solid rgba(255,255,255,.4);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .tab.on { background:linear-gradient(180deg,#FFE08A,#F4A300 55%,#D98E00); color:#1B2A20; border-color:#FFE08A; font-weight:700;
+    box-shadow:0 0 20px rgba(244,163,0,.55), inset 0 1px 0 rgba(255,255,255,.6); }
+
+  /* product cards: glossy white glass, saffron top edge, soft glow on hover */
+  .prod { background:
+      linear-gradient(165deg, rgba(255,255,255,1) 0%, rgba(255,255,255,.92) 40%, rgba(236,248,241,.95) 100%);
+    border:1px solid rgba(255,255,255,.7); border-top:3px solid var(--saffron-light);
+    border-radius:18px; box-shadow:0 14px 28px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,1), 0 0 0 1px rgba(255,255,255,.12);
+    position:relative; overflow:hidden; transition:transform .25s ease, box-shadow .25s ease; }
+  .prod::after { content:""; position:absolute; top:0; left:-60%; width:40%; height:100%; pointer-events:none;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent); transform:skewX(-18deg); }
+  .prod:hover { transform:translateY(-4px); box-shadow:0 20px 36px rgba(0,0,0,.34), 0 0 28px rgba(244,163,0,.35), inset 0 1px 0 #fff; }
+  .prod img { border-radius:12px; box-shadow:0 4px 10px rgba(0,0,0,.18); }
+  .prod .price { color:#0B5D3B; font-weight:700; }
+  .prod .name { color:#1B2A20; }
+  .stepper { border:2px solid #0B5D3B; box-shadow:0 4px 10px rgba(0,0,0,.2); }
+  .stepper button { background:linear-gradient(180deg,#fff,#EEF7F1); color:#0B5D3B; }
+  .qty button { background:linear-gradient(180deg,#fff,#EEF7F1); border-color:#0B5D3B; color:#0B5D3B; }
+  .tile { background:linear-gradient(165deg,#fff,#EEF7F1); border:1px solid rgba(255,255,255,.7); border-top:3px solid var(--saffron-light);
+    box-shadow:0 14px 28px rgba(0,0,0,.3), inset 0 1px 0 #fff; }
+  .tile:hover { box-shadow:0 18px 34px rgba(0,0,0,.34), 0 0 26px rgba(244,163,0,.35); }
+  .tile-img:hover { box-shadow:0 0 0 3px var(--saffron-light), 0 0 24px rgba(244,163,0,.55); }
+
+  /* cart and totals: glossy panel */
+  .cart { background:linear-gradient(180deg, rgba(255,255,255,1), rgba(240,248,243,.96)); border:1px solid rgba(255,255,255,.7);
+    box-shadow:0 14px 28px rgba(0,0,0,.28), inset 0 1px 0 #fff; }
+  .notice { background:linear-gradient(180deg,#FFF9E6,#FFF1C2); border:1px solid #F4A300; box-shadow:0 0 18px rgba(244,163,0,.3); color:#4a3500; }
+  .total { color:#0B5D3B; text-shadow:0 0 18px rgba(244,163,0,.25); }
+  .pad button { background:linear-gradient(180deg,#FFFFFF,#EEF7F1); border:1px solid rgba(255,255,255,.8);
+    box-shadow:inset 0 1px 0 #fff, 0 6px 14px rgba(0,0,0,.25); color:#0B5D3B; }
+  .pad button:active { transform:scale(.97); box-shadow:inset 0 2px 6px rgba(0,0,0,.15); }
+  .dots span { border-color:var(--saffron-light); box-shadow:0 0 8px rgba(244,163,0,.4); }
+  .dots span.on { background:linear-gradient(180deg,#FFE08A,#F4A300); }
+  .choice { background:linear-gradient(180deg,#fff,#EEF7F1); box-shadow:inset 0 1px 0 #fff, 0 4px 10px rgba(0,0,0,.12); }
+  .choice.on { background:linear-gradient(180deg,#14884F,#0B5D3B); border-color:var(--saffron-light); box-shadow:0 0 16px rgba(244,163,0,.45), inset 0 1px 0 rgba(255,255,255,.3); }
+
+  /* floating cart and toast */
+  .fc-btn { background:linear-gradient(180deg, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%), linear-gradient(145deg,#FFE08A 0%,#F4A300 52%,#D98E00 100%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.55) inset, 0 16px 30px rgba(0,0,0,.4), 0 0 36px rgba(244,163,0,.6); }
+  .fc-icon { background:linear-gradient(180deg,#14884F,#0B5D3B); border:1px solid rgba(255,201,77,.6); box-shadow:0 4px 10px rgba(0,0,0,.3), 0 0 12px rgba(244,163,0,.35); }
+  .fc-count b { color:#0B5D3B; }
+  .fc-go { background:linear-gradient(180deg,#14884F,#0B5D3B); border:1px solid rgba(255,201,77,.55); box-shadow:inset 0 1px 0 rgba(255,255,255,.3); }
+  #toast { background:linear-gradient(180deg,#D92D20,#B42318); border:1px solid rgba(255,255,255,.35);
+    box-shadow:0 14px 30px rgba(0,0,0,.45), 0 0 26px rgba(217,45,32,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+
+  /* option sheet: frosted dark overlay, glossy white panel */
+  #sheet { background:rgba(2,18,11,.62); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  .sheet-box { background:linear-gradient(180deg,#FFFFFF,#F1F9F4); border-top:3px solid var(--saffron-light);
+    box-shadow:0 -20px 60px rgba(0,0,0,.45), 0 0 40px rgba(244,163,0,.25); }
+  .opt h3 small { color:#B42318; }
+  .pay-progress__label { text-shadow:0 0 12px rgba(244,163,0,.35), 0 1px 2px rgba(0,0,0,.35); }
+  .pay-progress__track { background:rgba(255,255,255,.22); box-shadow:inset 0 1px 3px rgba(0,0,0,.25); }
 </style>
 </head>
 <body>
 <div id="hoursChip" hidden style="position:fixed;top:10px;right:12px;z-index:50;background:linear-gradient(180deg,#1FA055 0%,#0E7A3E 55%,#075429 100%);color:#fff;border-bottom:3px solid #FF9933;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px;box-shadow:0 4px 12px rgba(0,0,0,.25)"></div>
-<div id="closedOverlay" hidden style="position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 20% 0%,#2BB35E 0%,#0B6B36 55%,#075429 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px">
+<div id="closedOverlay" hidden style="position:fixed;inset:0;z-index:100;background:radial-gradient(1100px 650px at 8% -8%,rgba(244,163,0,.34),transparent 60%),radial-gradient(1000px 780px at 108% 108%,rgba(20,136,79,.55),transparent 60%),linear-gradient(160deg,#042A1A 0%,#0B5D3B 55%,#0A4A30 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:24px">
   <div id="closedTitle" style="font-size:30px;font-weight:800">We are closed right now</div>
   <div id="closedReason" style="font-size:20px;font-weight:700;color:#FFD27A"></div>
   <div id="closedCountdown" style="font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;color:#FFD27A"></div>
@@ -216,7 +319,7 @@
 </script>
 <header>
   <h1 class="sr-only">TKRestOS Kiosk</h1>
-  <img class="kiosk-logo" src="/images/kiosk/logo.png" alt="TKRestOS Kiosk">
+  <img class="kiosk-logo" src="/images/kiosk/logo.webp" alt="TKRestOS Kiosk">
 
   <div class="row">
     <span class="clock" id="kioskClock" aria-live="off"></span>
@@ -240,8 +343,8 @@
   <section id="s2" hidden>
     <h2>How would you like to order?</h2>
     <div class="grid-2">
-      <button class="tile tile-img" data-type="dine_in" aria-label="Dine-in"><img src="/images/kiosk/dine-in.png" alt="Dine-in"></button>
-      <button class="tile tile-img" data-type="takeaway" aria-label="Takeaway"><img src="/images/kiosk/takeaway.png" alt="Takeaway"></button>
+      <button class="tile tile-img" data-type="dine_in" aria-label="Dine-in"><img src="/images/kiosk/dine-in.webp" alt="Dine-in"></button>
+      <button class="tile tile-img" data-type="takeaway" aria-label="Takeaway"><img src="/images/kiosk/takeaway.webp" alt="Takeaway"></button>
     </div>
   </section>
 
@@ -280,10 +383,20 @@
       <div class="line"><span>Order type</span><strong id="payType"></strong></div>
       <div class="line"><span>Items</span><strong id="payCount"></strong></div>
       <div class="line"><span>Packing charges (takeaway)</span><strong id="payPacking">—</strong></div>
+      <div class="line" id="payDiscountLine" hidden><span id="payDiscountNote">Discount</span><strong id="payDiscount">—</strong></div>
       <div class="line"><span>Amount to pay (incl. tax)</span><span class="total" id="payTotal">—</span></div>
     </div>
+    <div id="couponBox" class="center" style="max-width:460px;margin:12px auto;text-align:left;color:#fff">
+      <div style="font-size:18px;font-weight:600;margin-bottom:6px">Have a coupon code? (optional)</div>
+      <div style="display:flex;gap:8px">
+        <input id="couponCode" maxlength="40" autocomplete="off" placeholder="Enter code" style="flex:1;min-width:0;font-size:18px;padding:10px;color:#111;background:#fff;border:2px solid var(--accent);border-radius:8px">
+        <button class="btn small" id="couponApply" type="button">Apply</button>
+      </div>
+      <div id="couponMsg" style="font-size:14px;margin-top:6px;min-height:20px"></div>
+    </div>
     <div id="waBox" class="center" style="max-width:460px;margin:12px auto;text-align:left;color:#fff" hidden>
-      <div style="font-size:18px;font-weight:600;margin-bottom:6px">Send me a WhatsApp message when my takeaway order is ready (optional)</div>
+      <div id="waTitle" style="font-size:18px;font-weight:600;margin-bottom:6px">Send me a WhatsApp message when my takeaway order is ready (optional)</div>
+      <div id="waWelcome" style="font-size:16px;font-weight:600;margin:-2px 0 6px;min-height:0;color:#fff" hidden></div>
       <div style="display:flex">
         <span style="background:#fff;color:#111;font-size:18px;font-weight:700;padding:10px 12px;border:2px solid var(--accent);border-right:0;border-radius:8px 0 0 8px">+{{ preg_replace('/\D+/', '', (string) setting('kiosk_whatsapp_country_code', '91')) ?: '91' }}</span>
         <input id="waNumber" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile number" oninput="this.value=this.value.replace(/\D/g,'')" style="flex:1;min-width:0;font-size:18px;padding:10px;color:#111;background:#fff;border:2px solid var(--accent);border-radius:0 8px 8px 0">
@@ -316,6 +429,10 @@
       <h2>Thank you!</h2>
       <p>Your order number</p>
       <div class="big-num" id="orderNo"></div>
+      <div id="awardBox" class="award-glow" hidden>
+        <div class="award-title">🏅 Frequent customer award</div>
+        <div id="awardText" class="award-text"></div>
+      </div>
       <div id="receipt" class="receipt" hidden></div>
       <p>Please wait for your number to be called.</p>
       <button class="btn" id="newOrder" style="margin-top:20px">New order</button>
@@ -722,14 +839,42 @@
     const sum = items.reduce((a, i) => a + i.price * i.qty, 0);
     const packing = state.type === 'takeaway' ? items.reduce((a, i) => a + (i.packing || 0) * i.qty, 0) : 0;
     $('payType').textContent = state.type === 'dine_in' ? 'Dine-in' : 'Takeaway';
-    $('waBox').hidden = state.type !== 'takeaway';
+    $('waBox').hidden = false;
+    $('waTitle').textContent = state.type === 'takeaway'
+      ? 'Let us notify when the order is ready and get random discount coupon'
+      : 'Send me a WhatsApp message when my order is ready (optional)';
     $('payCount').textContent = items.reduce((a, i) => a + i.qty, 0) + ' item(s)';
     $('payPacking').textContent = packing > 0 ? money(packing) : '—';
     $('payTotal').textContent = '…';
     $('payMsg').textContent = '';
-    const r = await api('/kiosk/quote', orderBody());
+    let r = await api('/kiosk/quote', orderBody());
+    if (!r.ok && couponCode) {
+      // A coupon that cannot be applied is dropped, and the order is priced without it.
+      $('couponMsg').textContent = firstError(r.data) || 'This coupon code cannot be applied.';
+      couponCode = '';
+      r = await api('/kiosk/quote', orderBody());
+    }
     if (!r.ok) { $('payTotal').textContent = '—'; flash(firstError(r.data)); return; }
     $('payTotal').textContent = r.data.total != null ? money(r.data.total) : '—';
+    const d = Number(r.data.discount || 0);
+    $('payDiscountLine').hidden = !(d > 0);
+    const applied = r.data.applied;
+    if (applied && applied.source === 'award') {
+      // Eligible for the frequent-customer coupon: fill the coupon box unless the customer typed their own code.
+      awardCode = applied.code;
+      if (!couponCode) $('couponCode').value = awardCode;
+      $('couponMsg').textContent = 'Coupon available: ' + awardCode + ' has been applied to your order.';
+    } else if (awardCode && !(applied && applied.code === awardCode)) {
+      if ($('couponCode').value.trim() === awardCode) $('couponCode').value = '';
+      awardCode = '';
+    }
+    if (d > 0) {
+      const label = applied && applied.source === 'award' ? 'Frequent customer award' : 'Coupon ' + (applied ? applied.code : '');
+      $('payDiscountNote').textContent = label;
+      $('payDiscount').textContent = '− ' + money(d);
+      if (couponCode && applied && applied.code === couponCode) $('couponMsg').textContent = 'Coupon applied.';
+    }
+
     if (upiQr && r.data.total != null && paymentReady) showQr(Number(r.data.total));
   }
 
@@ -747,17 +892,53 @@
     $('qrBox').hidden = false;
     $('payBtn').textContent = 'Payment received, place order';
   }
+  // Coupon typed by the customer; cleared when it cannot be applied or after an order.
+  let couponCode = '';
+  // Coupon issued by the kiosk for this customer (frequent-customer award), filled in automatically.
+  let awardCode = '';
+  $('couponApply').onclick = () => {
+    couponCode = $('couponCode').value.trim();
+    $('couponMsg').textContent = '';
+    renderPay();
+  };
+  // Re-price when the WhatsApp number is complete, since it can unlock the frequent-customer award.
+  $('waNumber').addEventListener('input', () => {
+    const n = $('waNumber').value.length;
+    if (n === 10 || n === 0) renderPay();
+    lookupCustomer();
+  });
+  // Shows "Welcome back" with a masked name once a full 10-digit number matches an existing customer.
+  // The phone number and full name are never returned to the kiosk.
+  let lookupSeq = 0;
+  async function lookupCustomer() {
+    const seq = ++lookupSeq;
+    const value = $('waNumber').value;
+    const box = $('waWelcome');
+    if (value.length !== 10) { box.hidden = true; box.textContent = ''; return; }
+    const r = await api('/kiosk/customer-lookup?whatsapp=' + encodeURIComponent(value));
+    if (seq !== lookupSeq || $('waNumber').value !== value) return;
+    if (r.ok && r.data.found) {
+      box.textContent = 'Welcome back, ' + r.data.name + '!';
+      box.hidden = false;
+    } else {
+      box.hidden = true;
+      box.textContent = '';
+    }
+  }
   function orderBody() {
-    return {
+    const body = {
       menu_id: state.menuId,
       type: state.type,
       items: cartItems().map((i) => ({ product_id: i.product_id, qty: i.qty, options: i.options })),
     };
+    const wa = $('waNumber').value.trim();
+    if (wa) body.whatsapp = wa;
+    if (couponCode) body.voucher_code = couponCode;
+    return body;
   }
   $('payBtn').onclick = async () => {
     if (!paymentReady) return;
     const body = orderBody();
-    if (state.type === 'takeaway') body.whatsapp = $('waNumber').value.trim();
     if (upiQr) {
       body.utr = $('utr').value.replace(/[^A-Za-z0-9]/g, '');
       if (body.utr.length < 6) { flash("Enter the UPI transaction ID (UTR) from the customer's app."); return; }
@@ -775,10 +956,26 @@
     state.orderNo = r.data.order_number;
     state.cart = {};
     $('waNumber').value = '';
+    $('waWelcome').hidden = true;
+    couponCode = '';
+    awardCode = '';
+    $('couponCode').value = '';
     $('orderNo').textContent = state.orderNo;
+    renderAward(r.data.award);
     renderReceipt(r.data.receipt);
     show(6);
   };
+
+  // Frequent-customer award on the final screen, with a golden glow. Text only, no markup from the server.
+  function renderAward(award) {
+    const box = $('awardBox');
+    if (!award || !award.code) { box.hidden = true; $('awardText').textContent = ''; return; }
+    const saved = Number(award.discount || 0);
+    $('awardText').textContent = (saved > 0
+      ? 'You saved ₹' + saved.toFixed(2) + ' on this order with your coupon '
+      : 'Your coupon ') + award.code + '.';
+    box.hidden = false;
+  }
 
   // 80 mm receipt. Built with textContent only, so product names cannot inject markup.
   function renderReceipt(rc) {

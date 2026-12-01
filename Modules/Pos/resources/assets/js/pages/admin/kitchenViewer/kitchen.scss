@@ -248,11 +248,22 @@
   box-shadow: 0 0 0 2px #e0475b55;
 }
 // VIP tickets get a gold card, distinct from the red delayed state.
+// VIP ticket: radiant gold with a slow shimmer sweep and a glow.
 .kds-ticket--vip {
-  background: #fff6d6;
+  background:
+    linear-gradient(115deg, #fff8dc 0%, #ffe27a 18%, #fffbe6 34%, #f5c542 50%, #fff3b0 66%, #ffd700 82%, #fff8dc 100%);
+  background-size: 260% 100%;
+  animation: kdsGoldShimmer 7s linear infinite;
   border-color: #d4a017;
   border-top-color: #b8860b;
-  box-shadow: 0 0 0 2px #d4a01755;
+  box-shadow: 0 0 0 2px #d4a017aa, 0 0 22px 4px rgba(255, 201, 40, 0.55), inset 0 0 18px rgba(255, 255, 255, 0.65);
+}
+@keyframes kdsGoldShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 260% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kds-ticket--vip { animation: none; }
 }
 // A VIP ticket that is also overdue keeps the red warning.
 .kds-ticket--vip.kds-ticket--delayed {

@@ -248,7 +248,12 @@ class KitchenViewerService implements KitchenViewerServiceInterface
             )
             ->max('order_products.updated_at');
 
-        $latest = collect([$orderUpdatedAt, $productUpdatedAt])
+        // A customer changing to or from VIP must refresh the open tickets too.
+        $customerUpdatedAt = \Illuminate\Support\Facades\DB::table('users')
+            ->whereIn('id', (clone $baseQuery)->whereNotNull('orders.customer_id')->select('orders.customer_id'))
+            ->max('updated_at');
+
+        $latest = collect([$orderUpdatedAt, $productUpdatedAt, $customerUpdatedAt])
             ->filter()
             ->map(fn ($timestamp) => Carbon::parse($timestamp))
             ->sortDesc()
@@ -280,7 +285,7 @@ class KitchenViewerService implements KitchenViewerServiceInterface
     {
         return [
             'table:id,name',
-            'customer:id,name',
+            'customer:id,name,customer_type',
             'products' => fn ($query) => $query
                 ->select([
                     'id',

@@ -17,12 +17,8 @@ useImportRefresh('customers', () => table.value?.refresh())
 const headers: TableHeader[] = [
   { title: t('admin::admin.table.id'), value: 'id', sortable: false },
   { title: t('user::customers.table.name'), value: 'name', sortable: true },
-  {
-    title: t('user::customers.table.phone'),
-    value: 'phone',
-    sortable_key: 'phone',
-    sortable: true,
-  },
+  { title: t('user::customers.table.phone'), value: 'phone', sortable_key: 'phone', sortable: true },
+  { title: 'Orders', value: 'orders_count', sortable: false },
   { title: t('admin::admin.table.status'), value: 'is_active', sortable: false },
   { title: t('admin::admin.table.created_at'), value: 'created_at', sortable: true },
   { title: t('admin::admin.table.updated_at'), value: 'updated_at', sortable: true },

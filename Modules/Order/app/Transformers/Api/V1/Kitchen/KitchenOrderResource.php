@@ -43,7 +43,7 @@ class KitchenOrderResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'notes' => $this->notes,
             'customer' => $this->relationLoaded('customer') && $this->customer
-                ? ['name' => $this->customer->name]
+                ? ['name' => $this->customer->name, 'customer_type' => $this->customer->customer_type instanceof \BackedEnum ? $this->customer->customer_type->value : ($this->customer->customer_type ?? 'regular')]
                 : null,
             'order_number' => $this->order_number,
             'is_vip' => (bool) ($this->resource->getAttributes()['is_vip'] ?? false),

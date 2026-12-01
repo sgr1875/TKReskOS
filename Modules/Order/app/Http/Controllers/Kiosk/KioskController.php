@@ -110,7 +110,13 @@ class KioskController extends Controller
             ->get(['mf.model_id', 'm.path']);
         foreach ($thumbs as $t) {
             if (isset($products[(int) $t->model_id])) {
-                $products[(int) $t->model_id]['image'] = '/storage/'.ltrim($t->path, '/');
+                // Prefer the optimized kiosk thumbnail (kiosk-thumbs/<id>.webp) when it is not older than the source.
+                $source = ltrim($t->path, '/');
+                $optimized = 'kiosk-thumbs/'.(int) $t->model_id.'.webp';
+                $sourceFile = storage_path('app/public/'.$source);
+                $optimizedFile = storage_path('app/public/'.$optimized);
+                $useOptimized = is_file($optimizedFile) && is_file($sourceFile) && filemtime($optimizedFile) >= filemtime($sourceFile);
+                $products[(int) $t->model_id]['image'] = '/storage/'.($useOptimized ? $optimized : $source);
             }
         }
 
@@ -180,18 +186,54 @@ class KioskController extends Controller
         return response()->json(['unlocked' => false]);
     }
 
+    /**
+     * Welcome-back check while the customer types their WhatsApp number. Returns only a masked name
+     * (e.g. "R*** K.") for an existing customer, never the phone number or full name.
+     */
+    public function customerLookup(Request $request): JsonResponse
+    {
+        $this->guard($request);
+
+        $digits = preg_replace('/\D+/', '', (string) $request->input('whatsapp', '')) ?? '';
+        if (strlen($digits) < 10) {
+            return response()->json(['found' => false]);
+        }
+
+        $name = DB::table('users')
+            ->whereNull('deleted_at')
+            ->whereRaw("REPLACE(REPLACE(REPLACE(phone, '+', ''), ' ', ''), '-', '') LIKE ?", ['%'.substr($digits, -10)])
+            ->value('name');
+
+        if (! $name || trim((string) $name) === '') {
+            return response()->json(['found' => false]);
+        }
+
+        return response()->json(['found' => true, 'name' => $this->maskName((string) $name)]);
+    }
+
+    private function maskName(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $first = mb_strtoupper(mb_substr($parts[0] ?? '', 0, 1));
+        if (count($parts) > 1) {
+            return $first.'*** '.mb_strtoupper(mb_substr(end($parts), 0, 1)).'.';
+        }
+
+        return $first.'***';
+    }
+
     public function quote(Request $request): JsonResponse
     {
         $this->guard($request);
         $data = $this->validatedOrder($request);
 
         try {
-            $quote = $this->orders->quote($this->branchId(), $data['menu_id'], $data['type'], $data['items']);
+            $benefits = $this->benefits($request, $data);
         } catch (DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['total' => $this->total($quote)]);
+        return response()->json($benefits['summary']);
     }
 
     public function order(Request $request): JsonResponse
@@ -216,9 +258,26 @@ class KioskController extends Controller
         }
 
         $whatsapp = null;
+        $award = null;
         try {
+            $benefits = $this->benefits($request, $data);
+            if (($benefits['summary']['applied']['source'] ?? null) === 'award') {
+                $award = [
+                    'code' => $benefits['summary']['applied']['code'],
+                    'discount' => (float) ($benefits['summary']['discount'] ?? 0),
+                ];
+            }
             $whatsapp = $this->whatsappNumber($request, $data['type']);
-            $result = $this->orders->place($this->branchId(), $data['menu_id'], $data['type'], $data['items']);
+            $result = $this->orders->place(
+                $this->branchId(),
+                $data['menu_id'],
+                $data['type'],
+                $data['items'],
+                null,
+                false,
+                $benefits['customer_id'],
+                $benefits['voucher_code'],
+            );
             $order = Order::withoutGlobalScopes()->findOrFail((int) ($result['id'] ?? 0));
 
             if ($whatsapp !== null) {
@@ -241,6 +300,7 @@ class KioskController extends Controller
             'order_number' => $order->reference_no,
             'status' => 'paid',
             'receipt' => \Modules\Order\Services\Kiosk\KioskReceipt::build((int) $order->id),
+            'award' => $award,
         ], 201);
     }
 
@@ -346,6 +406,12 @@ class KioskController extends Controller
             return null;
         }
 
+        return $this->whatsappDigits($request);
+    }
+
+    /** WhatsApp number from the kiosk (any order type), digits with country code, or null when left blank. */
+    private function whatsappDigits(Request $request): ?string
+    {
         $raw = trim((string) $request->input('whatsapp', ''));
         if ($raw === '') {
             return null;
@@ -395,6 +461,70 @@ class KioskController extends Controller
         }
 
         return (string) $json;
+    }
+
+    /**
+     * Prices the order with the optional coupon code, or the frequent-customer award when no coupon is typed.
+     * The WhatsApp number (any order type) identifies the customer; the customer is saved if new.
+     *
+     * @return array{customer_id: ?int, voucher_code: ?string, summary: array<string, mixed>}
+     */
+    private function benefits(Request $request, array $data): array
+    {
+        $branchId = $this->branchId();
+        $customerId = null;
+        $digits = $this->whatsappDigits($request);
+        if ($digits !== null) {
+            try {
+                $customerId = app(\Modules\Order\Services\WhatsApp\WhatsAppCustomerSync::class)->sync($digits, 'kiosk')['customer_id'];
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $plain = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId);
+        $before = $this->total($plain);
+
+        $typed = trim((string) $request->input('voucher_code', ''));
+        $code = null;
+        $source = null;
+        if ($typed !== '') {
+            try {
+                $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId, $typed);
+            } catch (\Throwable $e) {
+                throw new DomainException('This coupon code cannot be applied to this order.');
+            }
+            $code = $typed;
+            $source = 'coupon';
+        } else {
+            $award = $customerId ? app(\Modules\Order\Services\Kiosk\KioskFrequentAward::class)->codeFor($customerId, $branchId, (float) $before) : null;
+            if ($award) {
+                try {
+                    $quote = $this->orders->quote($branchId, $data['menu_id'], $data['type'], $data['items'], $customerId, $award);
+                    $code = $award;
+                    $source = 'award';
+                } catch (\Throwable $e) {
+                    report($e);
+                    $quote = $plain;
+                }
+            } else {
+                $quote = $plain;
+            }
+        }
+
+        $after = $this->total($quote);
+
+        return [
+            'customer_id' => $customerId,
+            'voucher_code' => $code,
+            'summary' => [
+                'total' => $after,
+                'before' => $before,
+                'discount' => ($before !== null && $after !== null) ? round($before - $after, 2) : 0.0,
+                'applied' => $code !== null ? ['code' => $code, 'source' => $source] : null,
+                'customer' => $customerId !== null,
+            ],
+        ];
     }
 
     private function total(array $quote): ?float

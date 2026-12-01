@@ -31,6 +31,12 @@ const toast = useToast()
 const { moveToNextStatus, setKitchenOrderVip } = useKitchenViewer()
 const processing = ref(false)
 const vipBusy = ref(false)
+// A ticket is VIP when the order is flagged or its customer is a VIP customer.
+const isVip = computed(() => {
+  const type = props.order.customer?.customer_type
+  const customerVip = type === 'vip' || (typeof type === 'object' && type?.id === 'vip')
+  return Boolean(props.order.is_vip || customerVip)
+})
 
 // Flags or unflags the order as VIP. The server returns the refreshed ticket, so the board updates in place.
 async function toggleVip() {
@@ -109,7 +115,7 @@ onBeforeUnmount(() => {
 <template>
   <article
     class="kds-ticket"
-    :class="[`kds-state--${delayed ? 'delayed' : state}`, delayed && 'kds-ticket--delayed', order.is_vip && 'kds-ticket--vip', effect && `kds-ticket--${effect}`]"
+    :class="[`kds-state--${delayed ? 'delayed' : state}`, delayed && 'kds-ticket--delayed', isVip && 'kds-ticket--vip', effect && `kds-ticket--${effect}`]"
     :aria-label="`${t('pos::pos_viewer.order')} ${order.order_number}`"
     :data-order-id="order.id"
   >
@@ -118,7 +124,7 @@ onBeforeUnmount(() => {
         <div class="kds-ticket__identity">
           <h3>#{{ order.order_number }}</h3>
           <span
-            v-if="order.is_vip"
+            v-if="isVip"
             class="kds-vip-badge"
           >
             <VIcon

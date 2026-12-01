@@ -78,6 +78,15 @@ class CustomerService implements CustomerServiceInterface
     }
 
     /** {@inheritDoc} */
+    public function updateCustomerType(int $id, string $type): CustomerType
+    {
+        $customer = $this->findOrFail($id);
+        $customer->update(['customer_type' => CustomerType::from($type)]);
+
+        return CustomerType::from($type);
+    }
+
+    /** {@inheritDoc} */
     public function update(int $id, array $data): User
     {
         $user = $this->findOrFail($id);
@@ -192,6 +201,7 @@ class CustomerService implements CustomerServiceInterface
             ->withoutGlobalActive()
             ->role(DefaultRole::Customer)
             ->with(['branch:id,name', 'printer:id,name', 'createdBy:id,name'])
+            ->withCount(['orders as orders_count' => fn ($query) => $query->withoutGlobalScopes()])
             ->filters($filters)
             ->sortBy($sorts);
     }
