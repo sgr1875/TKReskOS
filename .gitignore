@@ -36,7 +36,6 @@ Thumbs.db
 
 /storage/dotenv-editor
 /Modules/Hr
-/Modules/Delivery
 /Modules/Accounting
 
 # Frontend build tools regenerate these declarations and caches.

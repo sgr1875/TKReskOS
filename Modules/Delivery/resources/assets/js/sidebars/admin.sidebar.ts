@@ -1,0 +1,70 @@
+import type { SidebarList } from '@/modules/core/contracts/SidebarItem.ts'
+
+export const adminSidebar: SidebarList = {
+  target: 'admin',
+  items: [
+    {
+      key: 'admin.heading.drivers_management',
+      label: 'Drivers management',
+      isHeading: true,
+      permission: [],
+      sort: 75,
+    },
+    {
+      key: 'admin.delivery.dashboard',
+      label: 'Dashboard',
+      to: { name: 'admin.delivery.dashboard' },
+      exact: true,
+      permission: 'admin.deliveries.index',
+      sort: 75.1,
+    },
+    {
+      key: 'admin.delivery.operations',
+      label: 'Operations',
+      to: { name: 'admin.delivery.operations' },
+      exact: true,
+      permission: 'admin.deliveries.index',
+      sort: 75.2,
+    },
+    {
+      key: 'admin.delivery.tracking',
+      label: 'Driver tracking',
+      to: { name: 'admin.delivery.tracking' },
+      exact: true,
+      permission: 'admin.deliveries.index',
+      sort: 75.3,
+    },
+    {
+      key: 'admin.delivery.dispatch',
+      label: 'Dispatch',
+      to: { name: 'admin.delivery.dispatch' },
+      exact: true,
+      permission: 'admin.deliveries.index',
+      sort: 76,
+    },
+    {
+      key: 'admin.delivery.drivers',
+      label: 'Drivers and fees',
+      to: { name: 'admin.delivery.drivers' },
+      exact: true,
+      permission: 'admin.delivery_riders.index',
+      sort: 77,
+    },
+    {
+      key: 'admin.delivery.financials',
+      label: 'Financials',
+      to: { name: 'admin.delivery.financials' },
+      exact: true,
+      permission: 'admin.delivery_riders.index',
+      sort: 78,
+    },
+    {
+      key: 'admin.delivery.pricing',
+      label: 'Zones and peak pricing',
+      to: { name: 'admin.delivery.pricing' },
+      exact: true,
+      permission: 'admin.delivery_riders.index',
+      sort: 79,
+    },
+  ],
+}

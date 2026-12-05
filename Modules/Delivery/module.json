@@ -1,0 +1,10 @@
+{
+    "name": "Delivery",
+    "alias": "delivery",
+    "description": "In-house delivery: riders, dispatch and rider app",
+    "keywords": [],
+    "priority": 40,
+    "providers": [
+        "Modules\\Delivery\\Providers\\DeliveryServiceProvider"
+    ]
+}
