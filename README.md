@@ -1,4 +1,4 @@
-# Forkiva — unified Laravel application
+# TKRestOS — unified Laravel application
 
 This directory is the application root for both the Laravel API and Vue administration/POS web UI. The separate `../forkiva/` checkout is retained only as the pre-integration recovery/reference copy; it is not used to install, build, run, or deploy this application.
 
