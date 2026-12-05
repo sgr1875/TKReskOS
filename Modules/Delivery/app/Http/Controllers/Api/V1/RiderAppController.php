@@ -43,7 +43,7 @@ class RiderAppController
         return ApiResponse::success(message: 'Signed in.', body: [
             'token' => $session['token'],
             'expires_at' => $session['expires_at'],
-            'rider' => ['id' => $session['rider']->id, 'name' => $session['rider']->name],
+            'rider' => ['id' => $session['rider']->id, 'name' => $session['rider']->name, 'gender' => $session['rider']->gender],
         ]);
     }
 
@@ -145,6 +145,8 @@ class RiderAppController
             'shift' => $this->stats->completed($rider, $shiftFrom, now()),
             'progress' => $this->incentives->progress($rider),
             'on_duty_since' => $rider->on_duty_since?->toIso8601String(),
+            'is_online' => (bool) $rider->is_online,
+            'rider' => ['name' => $rider->name, 'gender' => $rider->gender],
         ]);
     }
 

@@ -3,9 +3,20 @@
 namespace Modules\Delivery\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Kreait\Firebase\Exception\FirebaseException;
+use Kreait\Firebase\Exception\Messaging\InvalidMessage;
+use Kreait\Firebase\Exception\Messaging\NotFound;
+use Kreait\Firebase\Exception\MessagingException;
+use Kreait\Firebase\Messaging\AndroidConfig;
+use Kreait\Firebase\Messaging\CloudMessage;
 use Modules\Delivery\Models\Delivery;
+use Modules\Delivery\Models\DeliveryEvent;
 use Modules\Delivery\Models\Rider;
+use Modules\Sms\Services\WhatsApp\WhatsAppService;
+use Throwable;
 
 /**
  * Driver pool. A new delivery is offered to every online driver at once. The first driver to accept
@@ -85,11 +96,11 @@ class DispatchService
         ]);
 
         foreach ($ranked as $rider) {
-            DB::table('delivery_offers')->insert([
+            $offerId = DB::table('delivery_offers')->insertGetId([
                 'delivery_id' => $delivery->id, 'rider_id' => $rider->id, 'round' => (int) $delivery->dispatch_round + 1,
                 'status' => 'sent', 'sent_at' => now(),
             ]);
-            $this->push($rider, $delivery);
+            $this->push($rider, $delivery, $offerId);
         }
 
         if ($ranked->isNotEmpty()) {
@@ -164,13 +175,81 @@ class DispatchService
 
     public function reject(Rider $rider, int $offerId): void
     {
-        DB::table('delivery_offers')->where('id', $offerId)->where('rider_id', $rider->id)->where('status', 'sent')
+        $declined = DB::table('delivery_offers')->where('id', $offerId)->where('rider_id', $rider->id)->where('status', 'sent')
             ->update(['status' => 'rejected', 'responded_at' => now()]);
+        if ($declined === 0) {
+            return;
+        }
+
+        $deliveryId = (int) DB::table('delivery_offers')->where('id', $offerId)->value('delivery_id');
+        $delivery = Delivery::find($deliveryId);
+        if (! $delivery) {
+            return;
+        }
+
+        // The delivery stays pending. Record the decline so staff can see it in the delivery log.
+        DeliveryEvent::create([
+            'delivery_id' => $delivery->id,
+            'status' => Delivery::PENDING,
+            'actor' => Str::limit('rider:'.$rider->name, 60, ''),
+            'note' => 'Offer declined by '.$rider->name.' (offer #'.$offerId.'). Still open for other drivers.',
+            'created_at' => now(),
+        ]);
+
+        $this->alertStaffOfDecline($rider, $delivery);
     }
 
-    /** Push to the driver's phone. Needs Firebase; until then the app polls for offers. */
-    private function push(Rider $rider, Delivery $delivery): void
+    /** WhatsApp to the staff number in DELIVERY_STAFF_ALERT_PHONE. A failed alert never blocks dispatch. */
+    private function alertStaffOfDecline(Rider $rider, Delivery $delivery): void
     {
-        // Filled in when the Firebase project and key are configured (FCM token is stored on the rider).
+        $staffPhone = (string) env('DELIVERY_STAFF_ALERT_PHONE', '');
+        if ($staffPhone === '') {
+            return;
+        }
+
+        try {
+            $whatsapp = app(WhatsAppService::class)->forBranch((int) $delivery->branch_id);
+            if (! $whatsapp->enabled()) {
+                return;
+            }
+            $link = rtrim((string) env('DELIVERY_OPS_URL', 'https://erp.thayar.in/admin/delivery/dispatch'), '/')
+                .'?delivery='.$delivery->id;
+            $whatsapp->sendText($staffPhone, 'Offer declined: order #'.$delivery->order_id.' by '.$rider->name
+                .'. The delivery is still open. Assign a driver here: '.$link);
+        } catch (Throwable $e) {
+            Log::warning('Decline staff alert failed.', ['delivery_id' => $delivery->id, 'rider_id' => $rider->id, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * Push to the driver's phone as a data-only message. The driver app draws the notification itself
+     * so it can show Accept and Deny buttons and play the alert sound, even when the app is closed.
+     */
+    private function push(Rider $rider, Delivery $delivery, int $offerId): void
+    {
+        if (empty($rider->fcm_token)) {
+            return; // Driver has not registered a device yet; the app still polls for offers.
+        }
+
+        try {
+            $message = CloudMessage::withTarget('token', $rider->fcm_token)
+                ->withData([
+                    'type' => 'delivery_offer',
+                    'offer_id' => (string) $offerId,
+                    'delivery_id' => (string) $delivery->id,
+                    'order_id' => (string) $delivery->order_id,
+                    'title' => 'New delivery offer',
+                    'body' => 'Order #'.$delivery->order_id.' · '.($delivery->landmark ?: $delivery->address),
+                ])
+                ->withAndroidConfig(AndroidConfig::fromArray(['priority' => 'high']));
+
+            app('firebase.messaging')->send($message);
+        } catch (MessagingException|FirebaseException $e) {
+            // A dead or malformed token (uninstalled app, wrong format) is cleared so we stop retrying it.
+            if ($e instanceof InvalidMessage || $e instanceof NotFound) {
+                $rider->update(['fcm_token' => null]);
+            }
+            \Illuminate\Support\Facades\Log::warning('Delivery offer push failed.', ['rider_id' => $rider->id, 'delivery_id' => $delivery->id, 'error' => $e->getMessage()]);
+        }
     }
 }

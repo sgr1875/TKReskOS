@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, computed } from 'vue'
 import { useToast } from 'vue-toastification'
 import { assignDelivery, getFirstBranchId, listDeliveries, listRiders, setDeliveryStatus } from '@/modules/delivery/api/delivery.api.ts'
 
@@ -64,9 +64,18 @@ async function move(d: any, status: string) {
   }
 }
 
+// Deep link from the WhatsApp decline alert: /admin/delivery/dispatch?delivery=ID
+const highlightId = ref<number | null>(null)
+
 onMounted(async () => {
   branchId.value = await getFirstBranchId()
   await load()
+  const wanted = Number(new URLSearchParams(window.location.search).get('delivery'))
+  if (wanted) {
+    highlightId.value = wanted
+    await nextTick()
+    document.getElementById(`delivery-${wanted}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
   timer = setInterval(load, 20000)
 })
 onBeforeUnmount(() => { if (timer) clearInterval(timer) })
@@ -89,7 +98,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <VCardText>
             <div v-if="!col.items.length" class="text-medium-emphasis">Nothing here</div>
 
-            <VCard v-for="d in col.items" :key="d.id" variant="outlined" class="mb-3">
+            <VCard v-for="d in col.items" :key="d.id" :id="`delivery-${d.id}`" variant="outlined" class="mb-3" :color="highlightId === d.id ? 'primary' : undefined">
               <VCardText>
                 <div class="d-flex justify-space-between align-center mb-1">
                   <strong>#{{ d.order_id }} · {{ d.customer_name || 'Customer' }}</strong>

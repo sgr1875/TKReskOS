@@ -42,6 +42,10 @@
     <input id="phone" inputmode="tel" placeholder="+91 98765 43210" autocomplete="tel">
     <label>PIN</label>
     <input id="pin" inputmode="numeric" maxlength="4" placeholder="4 digits" type="password" autocomplete="one-time-code">
+    <label style="display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px;cursor:pointer">
+      <input id="remember" type="checkbox" checked style="width:auto;margin:0;transform:scale(1.2)">
+      Remember me on this device
+    </label>
     <button class="btn green" id="signin" onclick="signin()">Sign in</button>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
       <button class="btn ghost" style="width:auto;padding:10px 14px;font-size:14px;margin:0" onclick="openReset()">Forgot PIN?</button>
@@ -72,14 +76,21 @@
 
   <section id="work" class="hide">
     <div id="stats"></div>
+    <div id="orders" class="hide" style="margin-bottom:12px"></div>
     <div id="jobs"></div>
+    <button class="btn ghost" style="margin-top:14px" onclick="signout()">Log out</button>
   </section>
 </main>
 <div class="toast" id="toast"></div>
 
 <script>
 const KEY = 'thayar_rider_token';
-let token = localStorage.getItem(KEY) || '';
+const PHONE_KEY = 'thayar_rider_phone';
+// "Remember me" keeps the token in localStorage (survives closing the browser).
+// Without it the token lives in sessionStorage and is gone when the tab closes.
+let token = localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || '';
+const savedPhone = localStorage.getItem(PHONE_KEY);
+if (savedPhone) document.getElementById('phone').value = savedPhone;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => 'Rs ' + Number(n || 0).toFixed(2);
 function toast(msg, ok = true) {
@@ -109,13 +120,17 @@ async function signin() {
   const btn = document.getElementById('signin'); btn.disabled = true;
   try {
     const res = await api('/rider/login', { method: 'POST', body: { phone, pin } });
-    token = res.token; localStorage.setItem(KEY, token);
-    document.getElementById('who').innerHTML = `<span class="badge">${esc(res.rider.name)}</span>`;
+    token = res.token;
+    const remember = document.getElementById('remember').checked;
+    localStorage.removeItem(KEY); sessionStorage.removeItem(KEY);
+    (remember ? localStorage : sessionStorage).setItem(KEY, token);
+    if (remember) localStorage.setItem(PHONE_KEY, phone); else localStorage.removeItem(PHONE_KEY);
+    setWho(res.rider);
     show('work'); load();
   } catch (e) { toast(e.message, false); }
   finally { btn.disabled = false; }
 }
-function signout() { token = ''; localStorage.removeItem(KEY); document.getElementById('who').innerHTML = ''; show('login'); }
+function signout() { token = ''; localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); document.getElementById('who').innerHTML = ''; show('login'); }
 const BRANCH_ID = {{ (int) $branchId }};
 let resetPhone = '';
 function openReset() {
@@ -172,13 +187,14 @@ function statsCard(s) {
     const x = p[k];
     return `<div style="margin-top:12px">
       <div class="row" style="justify-content:space-between;margin:0"><span>${esc(x.label)}</span><strong>${Number(x.orders)} / ${Number(x.target)}${x.achieved ? ' ✓' : ''}</strong></div>
-      <div style="height:8px;border-radius:8px;background:rgba(255,255,255,.25);margin:6px 0"><div style="height:8px;border-radius:8px;width:${Number(x.percent)}%;background:linear-gradient(90deg,#ffc176,#ff9933)"></div></div>
+      <div style="height:8px;border-radius:8px;background:rgba(255,255,255,.25);margin:6px 0"><div style="height:8px;border-radius:8px;width:${Number(x.percent)}%;background:${accentGrad()}"></div></div>
       <div class="muted">${x.achieved ? 'Bonus earned: ' + money(x.bonus) : 'Bonus at target: ' + money(x.bonus)}</div>
     </div>`;
   }).join('');
-  return `<div class="glass">
+  const tint = riderGender === 'female' ? 'background:linear-gradient(160deg,rgba(255,179,222,.45),rgba(255,255,255,.12));border-color:rgba(255,143,199,.7)' : '';
+  return `<div class="glass" style="${tint}">
     <div class="row" style="justify-content:space-around;margin:0;text-align:center">
-      <div><div style="font-size:22px;font-weight:800">${Number(s.shift.orders)}</div><div class="muted">This shift</div></div>
+      <div><button onclick="toggleOrders()" style="background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-align:center"><div style="font-size:22px;font-weight:800;text-decoration:underline dotted">${Number(s.shift.orders)}</div><div class="muted">This shift ▾</div></button></div>
       <div><div style="font-size:22px;font-weight:800">${money(s.shift.earned)}</div><div class="muted">Shift earnings</div></div>
     </div>
     <div style="margin-top:12px"><span class="badge" style="background:${tierBg};color:#2b1a00">${tierName}</span></div>
@@ -206,10 +222,12 @@ function job(d) {
 async function load() {
   try {
     const st = await api('/rider/stats');
+    if (st.rider) setWho(st.rider);
     document.getElementById('stats').innerHTML = statsCard(st);
   } catch (e) { /* stats are optional; jobs still load */ }
   try {
     const rows = await api('/rider/deliveries');
+    lastRows = rows; renderOrders();
     const active = rows.filter(d => d.status !== 'delivered');
     const done = rows.filter(d => d.status === 'delivered');
     document.getElementById('jobs').innerHTML =
@@ -226,6 +244,31 @@ function deliver(id, isCod, total) {
   const amount = prompt('Cash collected from customer (Rs):', String(total));
   if (amount === null) return;
   move(id, 'delivered', { cod_collected: Number(amount) });
+}
+let riderGender = '';
+let lastRows = [];
+let ordersOpen = false;
+function accentGrad() {
+  return riderGender === 'female' ? 'linear-gradient(90deg,#ffb3de,#e84393)' : 'linear-gradient(90deg,#ffc176,#ff9933)';
+}
+function setWho(r) {
+  riderGender = r.gender || '';
+  const pink = riderGender === 'female' ? 'background:#ff8fc7;color:#4a0a2e' : '';
+  document.getElementById('who').innerHTML = `<span class="badge" style="${pink}">${esc(r.name)}</span>`;
+}
+function toggleOrders() { ordersOpen = !ordersOpen; renderOrders(); }
+function renderOrders() {
+  const el = document.getElementById('orders');
+  if (!ordersOpen) { el.classList.add('hide'); el.innerHTML = ''; return; }
+  const done = lastRows.filter(d => d.status === 'delivered');
+  el.classList.remove('hide');
+  el.innerHTML = done.length
+    ? done.map(d => `<div class="card">
+        <div class="row" style="justify-content:space-between;margin:0"><strong>#${esc(d.order_id)} · ${esc(d.customer_name || 'Customer')}</strong><span class="badge">${money(d.order_total)}</span></div>
+        <div class="muted" style="margin-top:6px">${esc(d.address)}</div>
+        <div class="muted">${d.delivered_at ? 'Delivered ' + new Date(d.delivered_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}${d.is_cod ? ' · Cash collected ' + money(d.cod_collected) : ' · Prepaid'}</div>
+      </div>`).join('')
+    : '<div class="glass muted" style="text-align:center">No completed orders yet.</div>';
 }
 if (token) { show('work'); load(); setInterval(load, 20000); } else { show('login'); }
 if ('serviceWorker' in navigator) { /* no offline cache yet */ }
