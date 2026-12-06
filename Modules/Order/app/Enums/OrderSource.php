@@ -13,6 +13,7 @@ enum OrderSource: string
     case Swiggy = 'swiggy';
     case Zomato = 'zomato';
     case Whatsapp = 'whatsapp';
+    case Website = 'website';
 
     /** {@inheritDoc} */
     public static function getTransKey(): string
@@ -29,6 +30,7 @@ enum OrderSource: string
             self::TableQr => 'tabler-qrcode',
             self::Swiggy, self::Zomato => 'tabler-motorbike',
             self::Whatsapp => 'tabler-clipboard-check',
+            self::Website => 'tabler-world',
         };
     }
 
@@ -42,6 +44,7 @@ enum OrderSource: string
             self::Swiggy => 'warning',
             self::Zomato => 'error',
             self::Whatsapp => 'success',
+            self::Website => 'primary',
         };
     }
 }

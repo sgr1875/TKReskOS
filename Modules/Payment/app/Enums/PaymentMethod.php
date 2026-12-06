@@ -11,6 +11,7 @@ enum PaymentMethod: string
 
     case Cash = 'cash';
     case Card = 'card';
+    case Upi = 'upi';
     case BankTransfer = 'bank_transfer';
     case MobileWallet = 'mobile_wallet';
     case GiftCard = 'gift_card';
@@ -52,6 +53,7 @@ enum PaymentMethod: string
         return match ($value) {
             PaymentMethod::Cash->value => 'tabler-cash',
             PaymentMethod::Card->value => 'tabler-credit-card',
+            PaymentMethod::Upi->value => 'tabler-qrcode',
             PaymentMethod::BankTransfer->value => 'tabler-building-bank',
             PaymentMethod::MobileWallet->value => 'tabler-device-mobile-dollar',
             PaymentMethod::GiftCard->value => 'tabler-gift-card',
@@ -67,6 +69,7 @@ enum PaymentMethod: string
     {
         return match ($value) {
             PaymentMethod::Card->value => '#27AE60',
+            PaymentMethod::Upi->value => '#5f3dc4',
             PaymentMethod::Cash->value => '#74B9FF',
             PaymentMethod::BankTransfer->value => '#0abde3',
             PaymentMethod::MobileWallet->value => '#01a3a4',

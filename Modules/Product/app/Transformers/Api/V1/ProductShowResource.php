@@ -26,6 +26,8 @@ class ProductShowResource extends JsonResource
             'ingredients' => $this->relationLoaded('ingredients') ? IngredientableResource::collection($this->ingredients) : [],
             'inventory_consumption_mode' => $this->inventory_consumption_mode->toTrans(),
             'produced_ingredient_id' => $this->produced_ingredient_id,
+            'is_for_sale' => (bool) $this->is_for_sale,
+            'internal_kind' => $this->internal_kind,
             'produced_ingredient_quantity' => $this->produced_ingredient_quantity,
             'special_price' => $this->special_price,
             'special_price_type' => $this->special_price_type,

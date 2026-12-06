@@ -44,7 +44,38 @@ const actions = computed(() =>
       permission: 'admin.pos.index',
       href: '/kiosk',
     },
-  ].filter((action) => can(action.permission)),
+    {
+      key: 'website',
+      label: 'Website',
+      ariaLabel: 'Open the thayar.in cafe website in a new tab',
+      icon: 'tabler-world',
+      href: 'https://thayar.in',
+    },
+    {
+      key: 'riders',
+      label: 'Riders',
+      ariaLabel: 'Open the driver app in a new tab',
+      icon: 'tabler-motorbike',
+      href: '/rider',
+    },
+    {
+      key: 'daily-ops',
+      label: 'Daily Ops',
+      ariaLabel: 'Open the daily operations page in a new tab',
+      icon: 'tabler-calendar-stats',
+      permission: 'admin.orders.index',
+      href: '/daily-ops',
+    },
+    {
+      key: 'website-orders',
+      label: 'Website Orders',
+      ariaLabel: 'Open today\'s website orders in a new tab',
+      icon: 'tabler-shopping-cart',
+      permission: 'admin.orders.index',
+      to: { name: 'admin.aggregators.website' },
+      newTab: true,
+    },
+  ].filter((action) => !action.permission || can(action.permission)),
 )
 </script>
 

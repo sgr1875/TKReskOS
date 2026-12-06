@@ -8,7 +8,7 @@ export const adminSidebar: SidebarList = {
       key: 'admin.manage_printers',
       label: 'admin::sidebar.printing',
       icon: 'tabler-printer',
-      permission: ['admin.printers.index', 'admin.print_agents.index'],
+      permission: ['admin.printers.index', 'admin.print_agents.index', 'admin.invoice-templates.index'],
       sort: 506,
       parentKey: 'admin.heading.settings',
       children: [
@@ -23,6 +23,12 @@ export const adminSidebar: SidebarList = {
           label: 'admin::sidebar.print_agents',
           to: { name: 'admin.print_agents.index' },
           permission: 'admin.print_agents.index',
+        },
+        {
+          key: 'admin.invoices.templates.index',
+          label: 'invoice::invoices.templates.printing_label',
+          to: { name: 'admin.invoices.templates.index' },
+          permission: 'admin.invoice-templates.index',
         },
       ],
     },

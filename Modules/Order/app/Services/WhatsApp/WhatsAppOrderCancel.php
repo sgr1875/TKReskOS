@@ -17,12 +17,15 @@ class WhatsAppOrderCancel
 {
     public const CANCELLABLE_STATUSES = ['pending', 'confirmed', 'preparing', 'ready'];
 
-    /** @return array{status: string, message: string} */
-    public static function cancel(int $orderId, ?int $userId): array
+    /**
+     * @param  list<string>  $sources  Order sources this cancel applies to (WhatsApp queue or website list).
+     * @return array{status: string, message: string}
+     */
+    public static function cancel(int $orderId, ?int $userId, array $sources = [OrderSource::Whatsapp->value]): array
     {
-        $order = Order::query()->where('id', $orderId)->where('source', OrderSource::Whatsapp->value)->first();
+        $order = Order::query()->where('id', $orderId)->whereIn('source', $sources)->first();
         if ($order === null) {
-            return ['status' => 'not_found', 'message' => 'That WhatsApp order was not found.'];
+            return ['status' => 'not_found', 'message' => 'That order was not found in this list.'];
         }
 
         if ($order->payment_status->isPaid()) {
@@ -34,6 +37,10 @@ class WhatsAppOrderCancel
         }
 
         $phone = (string) DB::table('wa_payments')->where('order_id', $orderId)->value('phone');
+        if ($phone === '') {
+            // Website orders always have the customer's number on the order.
+            $phone = (string) ($order->notify_whatsapp ?? '');
+        }
 
         DB::transaction(function () use ($order, $userId, $orderId) {
             $order->update(['status' => OrderStatus::Cancelled]);

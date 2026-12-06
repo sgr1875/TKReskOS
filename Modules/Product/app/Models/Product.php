@@ -85,6 +85,12 @@ class Product extends Model implements ModelExportDefinitionInterface
     /**
      * The attributes that are mass assignable.
      */
+    /** Cuisines this dish belongs to (North Indian, South Indian...). */
+    public function cuisines(): BelongsToMany
+    {
+        return $this->belongsToMany(Cuisine::class, 'product_cuisine', 'product_id', 'cuisine_id');
+    }
+
     protected $fillable = [
         'name',
         'description',
@@ -103,6 +109,8 @@ class Product extends Model implements ModelExportDefinitionInterface
         'inventory_consumption_mode',
         'produced_ingredient_id',
         'produced_ingredient_quantity',
+        'is_for_sale',
+        'internal_kind',
         self::ACTIVE_COLUMN_NAME,
         self::MENU_COLUMN_NAME,
     ];
@@ -329,6 +337,16 @@ class Product extends Model implements ModelExportDefinitionInterface
             'special_price_start' => 'datetime',
             'special_price_end' => 'datetime',
             self::ACTIVE_COLUMN_NAME => 'boolean',
+            'is_for_sale' => 'boolean',
         ];
+    }
+
+    /** Kitchen-only items: never sold, only used as stock inputs or outputs. */
+    public const INTERNAL_KINDS = ['semi_finished', 'finished'];
+
+    /** Only items that can be sold. Every customer-facing listing and order path uses this. */
+    public function scopeForSale(Builder $query): void
+    {
+        $query->where($query->qualifyColumn('is_for_sale'), true);
     }
 }

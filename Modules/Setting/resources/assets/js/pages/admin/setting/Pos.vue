@@ -6,6 +6,7 @@ import type {
 } from '@/modules/setting/contracts/Settings'
 import { createTonePlayer } from '@/modules/core/audio/tonePlayer'
 import { useForm } from '@/modules/core/composables/form'
+import SinglePicker from '@/modules/media/components/SinglePicker.vue'
 import { POS_SOUND_DEFAULTS, PosSoundAction } from '@/modules/pos/enums/posSound'
 import { useSetting } from '@/modules/setting/composables/setting'
 import { useI18n } from 'vue-i18n'
@@ -24,13 +25,16 @@ const actions: Array<{ id: PosSoundAction; icon: string; color: string }> = [
 const { t } = useI18n()
 const { getSettings, store, update } = useSetting()
 const player = createTonePlayer()
-const meta = ref<PosSettingsMeta>({ sounds: [] })
+const meta = ref<PosSettingsMeta>({ sounds: [], invoice_templates: [] })
+const templateItems = computed(() => meta.value.invoice_templates.map(t => ({ id: t.id, label: `${t.name} (${t.paper_size})` })))
 const form = useForm<PosSettings>({
   pos_sound_enabled: true,
   pos_sound_volume: 65,
   takeaway_packing_flat: 0,
   packing_enabled: true,
   service_charge_enabled: false,
+  pos_invoice_template_id: null,
+  customer_display_video: null,
   ...Object.fromEntries(
     actions.flatMap(({ id }) => [
       [`pos_sound_${id}_enabled`, true],
@@ -238,6 +242,41 @@ function submit() {
           min="0"
           prefix="₹"
           type="number"
+        />
+      </VCardText>
+    </VCard>
+
+    <VCard class="mt-4">
+      <VCardText>
+        <h3 class="mb-2">Receipt template</h3>
+        <p class="mb-3 text-medium-emphasis">The invoice template used when a POS printer prints an invoice. A printer can override this on its own settings page. Only templates whose paper size matches that printer are used.</p>
+        <VSelect
+          v-model="form.state.pos_invoice_template_id"
+          :error-messages="form.errors.value?.pos_invoice_template_id"
+          :items="templateItems"
+          item-title="label"
+          item-value="id"
+          clearable
+          label="Invoice template"
+          max-width="420"
+        >
+        </VSelect>
+      </VCardText>
+    </VCard>
+
+    <VCard class="mt-4">
+      <VCardText>
+        <h3 class="mb-2">Customer display idle video</h3>
+        <p class="mb-3 text-medium-emphasis">
+          Plays on loop on the customer (second) screen when no order is open. Use a short product video in MP4 or WebM, up to 30 MB.
+        </p>
+        <SinglePicker
+          :key="meta.customer_display_video?.id"
+          v-model="form.state.customer_display_video"
+          :error="form.errors.value?.customer_display_video"
+          label="Idle video"
+          :media="meta.customer_display_video"
+          mime="video"
         />
       </VCardText>
     </VCard>

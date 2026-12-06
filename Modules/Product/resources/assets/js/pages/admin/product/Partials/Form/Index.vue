@@ -36,6 +36,8 @@ const form = useForm({
   menu_id: menuId,
   sku: props.item?.sku,
   price: props.item?.price?.amount,
+  is_for_sale: props.item?.is_for_sale ?? true,
+  internal_kind: props.item?.internal_kind ?? null,
   prep_time_minutes: props.item?.prep_time_minutes ?? 0,
   special_price: props.item?.special_price,
   special_price_type: props.item?.special_price_type || 'fixed',

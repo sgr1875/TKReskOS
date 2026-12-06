@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import type { RouteLocationRaw } from 'vue-router'
-import { onBeforeMount, ref, watch } from 'vue'
+import { computed, onBeforeMount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useBranch } from '@/modules/branch/composables/branch.ts'
 import { useForm } from '@/modules/core/composables/form.ts'
+import { http } from '@/modules/core/api/http.ts'
 
 const props = defineProps<{
   item?: Record<string, any> | null
@@ -55,6 +56,83 @@ async function submit() {
     ))
   ) {
     await router.push({ name: 'admin.branches.index' } as unknown as RouteLocationRaw)
+  }
+}
+
+// Pincode lookup: typing a 6-digit Indian pincode fills state, city and the area in address line 2.
+const pincodeAreas = ref<string[]>([])
+const pincodeState = ref<'idle' | 'loading' | 'found' | 'missing'>('idle')
+let pincodeRequest = 0
+
+watch(() => form.state.postal_code, async (value) => {
+  const pin = String(value ?? '').trim()
+  pincodeAreas.value = []
+  if (!/^\d{6}$/.test(pin)) {
+    pincodeState.value = 'idle'
+    return
+  }
+  if (form.state.country_code && form.state.country_code !== 'IN') {
+    pincodeState.value = 'idle'
+    return
+  }
+
+  const request = ++pincodeRequest
+  pincodeState.value = 'loading'
+  try {
+    const { data } = await http.get(`/v1/branches/pincode/${pin}`)
+    if (request !== pincodeRequest) return // a newer pincode was typed meanwhile
+    const found = data.body
+    form.state.state = found.state
+    form.state.city = found.city
+    form.state.address_line2 = found.areas[0] ?? ''
+    pincodeAreas.value = found.areas
+    pincodeState.value = 'found'
+  } catch {
+    if (request !== pincodeRequest) return
+    pincodeState.value = 'missing'
+  }
+})
+
+// Map: find latitude / longitude from the address (OpenStreetMap, server-side) and link to the map.
+const locating = ref(false)
+const locateMessage = ref('')
+const mapHref = computed(() => {
+  const lat = Number(form.state.latitude)
+  const lng = Number(form.state.longitude)
+  if (!form.state.latitude || !form.state.longitude || Number.isNaN(lat) || Number.isNaN(lng)) return ''
+  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`
+})
+
+async function locateOnMap(silent = false) {
+  const addressLine = String(form.state.address_line1 ?? '').trim()
+  const pin = String(form.state.postal_code ?? '').trim()
+  if (!addressLine && !pin && !form.state.city) {
+    if (!silent) locateMessage.value = 'Enter the address or pincode first.'
+    return
+  }
+  locating.value = true
+  locateMessage.value = 'Finding the location…'
+  try {
+    const { data } = await http.get('/v1/branches/geocode', {
+      params: {
+        address_line1: form.state.address_line1 || undefined,
+        address_line2: form.state.address_line2 || undefined,
+        city: form.state.city || undefined,
+        state: form.state.state || undefined,
+        postal_code: form.state.postal_code || undefined,
+      },
+    })
+    form.state.latitude = data.body.latitude
+    form.state.longitude = data.body.longitude
+    locateMessage.value = data.body.precision === 'exact'
+      ? 'Location found from the address.'
+      : `Approximate location (${data.body.precision}). Check the map and adjust if needed.`
+  } catch (e: any) {
+    locateMessage.value = e?.response?.status === 404
+      ? 'Could not find this address on the map. Enter the coordinates by hand, or use the map link.'
+      : 'Map lookup failed. Try again in a moment.'
+  } finally {
+    locating.value = false
   }
 }
 
@@ -236,6 +314,7 @@ onBeforeMount(async () => {
                   <VCol cols="12">
                     <VTextField
                       v-model="form.state.address_line1"
+                      @change="locateOnMap(true)"
                       :error="!!form.errors.value?.address_line1"
                       :error-messages="form.errors.value?.address_line1"
                       :label="t('branch::attributes.branches.address_line1')"
@@ -247,7 +326,9 @@ onBeforeMount(async () => {
                       clearable
                       :error="!!form.errors.value?.address_line2"
                       :error-messages="form.errors.value?.address_line2"
+                      :hint="pincodeAreas.length > 1 ? 'Other areas for this pincode: ' + pincodeAreas.slice(1).join(', ') : ''"
                       :label="t('branch::attributes.branches.address_line2')"
+                      persistent-hint
                     />
                   </VCol>
                   <VCol
@@ -273,6 +354,35 @@ onBeforeMount(async () => {
                       :error-messages="form.errors.value?.state"
                       :label="t('branch::attributes.branches.state')"
                     />
+                  </VCol>
+                  <VCol cols="12">
+                    <div class="d-flex flex-wrap align-center gap-2">
+                      <VBtn
+                        :loading="locating"
+                        prepend-icon="tabler-map-pin"
+                        size="small"
+                        variant="tonal"
+                        @click="locateOnMap(false)"
+                      >
+                        Find on map
+                      </VBtn>
+                      <VBtn
+                        v-if="mapHref"
+                        :href="mapHref"
+                        prepend-icon="tabler-map"
+                        size="small"
+                        target="_blank"
+                        variant="outlined"
+                      >
+                        View on map
+                      </VBtn>
+                      <span
+                        v-if="locateMessage"
+                        class="text-body-2 text-medium-emphasis"
+                      >
+                        {{ locateMessage }}
+                      </span>
+                    </div>
                   </VCol>
                   <VCol
                     cols="12"

@@ -2,6 +2,7 @@ import { usePosDraftForm } from '@/modules/pos/composables/usePosDraftForm'
 import { listDrafts } from '@/modules/cart/services/draftStorage'
 import { quote } from '@/modules/order/api/order.api'
 import { useAuthStore } from '@/modules/auth/stores/authStore'
+import { posDisplayPayment } from '@/modules/pos/composables/posDisplayPayment.ts'
 import type { Cart, UseCart } from '@/modules/cart/composables/cart.ts'
 import type {
   PosCustomerLoadOptions,
@@ -61,6 +62,7 @@ const defaultForm: PosForm = {
   meta: {
     notes: null,
     guestCount: 1,
+    seats: null,
     carPlate: null,
     carDescription: null,
     scheduledAt: null,
@@ -79,9 +81,36 @@ export function usePosViewer() {
   // Clear once on page entry; later register/branch configuration keeps its own draft.
   let initialConfiguration = true
   const cart: UseCart = useCart('pos')
+  // Declared before the display code below, which reads meta during setup.
+  const meta = ref<PosMeta>(structuredClone(defaultMeta))
   let display: BroadcastChannel | null = null
+  // Channel used when no order is open: the second screen falls back to this scope (see useCustomerDisplay).
+  const IDLE_SCOPE = 'idle'
+
+  // With no open order, the POS still publishes an empty cart so the idle video can play.
   function publishDisplay() {
-    if (!cart.draft.value || !useAuthStore().isAuthenticated) return
+    if (!useAuthStore().isAuthenticated) return
+    if (!cart.draft.value) {
+      display?.postMessage({
+        type: 'snapshot',
+        cart: {
+          items: [],
+          quantity: 0,
+          subTotal: { amount: 0, formatted: '₹0.00' },
+          total: { amount: 0, formatted: '₹0.00' },
+          taxes: [],
+          charges: [],
+          discount: null,
+          orderType: { name: '' },
+          customer: null,
+          orderReference: null,
+          upi: null,
+          video: meta.value.displayVideo ?? null,
+          payment: null,
+        },
+      })
+      return
+    }
     const value = cart.data.value
     display?.postMessage({
       type: 'snapshot',
@@ -109,26 +138,31 @@ export function usePosViewer() {
           orderType: value.orderType,
           customer: null,
           orderReference: cart.draft.value.order?.reference_no,
+          upi: meta.value.upi ?? null,
+          video: meta.value.displayVideo ?? null,
+          payment: posDisplayPayment.method
+            ? { method: posDisplayPayment.method, amount: posDisplayPayment.amount ?? value.total.amount }
+            : null,
         }),
       ),
     })
   }
-  watch(
-    () => cart.draft.value?.key,
-    (key) => {
-      display?.postMessage({ type: 'closed' })
-      display?.close()
-      display = null
-      if (key && typeof BroadcastChannel !== 'undefined') {
-        display = new BroadcastChannel(`forkiva:customer-display:${key}`)
-        display.onmessage = (event) => {
-          if (event.data?.type === 'request-snapshot') publishDisplay()
-        }
-        publishDisplay()
-      }
-    },
-  )
+  function openDisplayChannel(key: string | null | undefined) {
+    display?.postMessage({ type: 'closed' })
+    display?.close()
+    display = null
+    if (typeof BroadcastChannel === 'undefined') return
+    display = new BroadcastChannel(`forkiva:customer-display:${key || IDLE_SCOPE}`)
+    display.onmessage = (event) => {
+      if (event.data?.type === 'request-snapshot') publishDisplay()
+    }
+    publishDisplay()
+  }
+  watch(() => cart.draft.value?.key, (key) => openDisplayChannel(key))
+  openDisplayChannel(cart.draft.value?.key)
   watch(cart.data, publishDisplay, { deep: true })
+  // Selecting or changing a UPI payment updates the customer display straight away.
+  watch(posDisplayPayment, publishDisplay, { deep: true })
   const heartbeat = setInterval(publishDisplay, 5000)
   onBeforeUnmount(() => {
     display?.postMessage({ type: 'closed' })
@@ -139,7 +173,6 @@ export function usePosViewer() {
   const toast = useToast()
   const { t } = useI18n()
 
-  const meta = ref<PosMeta>(structuredClone(defaultMeta))
   const form = ref<PosForm>(structuredClone(defaultForm))
   cart.setQuoteLoader(() =>
     quote(
@@ -256,6 +289,8 @@ export function usePosViewer() {
       meta.value.deliveryMethods = response.delivery_methods || []
       meta.value.paymentCollectionChannels = response.payment_collection_channels || []
       meta.value.paymentCollectionChannelMap = response.payment_collection_channel_map || {}
+      meta.value.upi = response.upi ?? null
+      meta.value.displayVideo = response.display_video ?? null
       meta.value.menus = response.menus
       meta.value.discounts = response.discounts
       meta.value.registers = response.registers

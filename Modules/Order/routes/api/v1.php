@@ -96,6 +96,16 @@ Route::controller(AggregatorWebhookController::class)
             ->middleware('throttle:120,1');
     });
 
+// Website orders only (today, per branch) and the staff actions on them. Each action notifies the customer on WhatsApp.
+Route::controller(\Modules\Order\Http\Controllers\Api\V1\WebsiteOrderController::class)
+    ->prefix('website-orders')
+    ->group(function () {
+        Route::get('/', 'index')->middleware('can:admin.orders.index');
+        Route::post('{orderId}/accept', 'accept')->middleware('can:admin.orders.update_status');
+        Route::post('{orderId}/confirm-payment', 'confirmPayment')->middleware('can:admin.orders.update_status');
+        Route::post('{orderId}/cancel', 'cancel')->middleware('can:admin.orders.cancel');
+    });
+
 // WhatsApp ordering. The webhook is called by Evolution with the token from WHATSAPP_ORDER_WEBHOOK_TOKEN.
 Route::controller(WhatsAppOrderController::class)
     ->prefix('whatsapp-orders')
@@ -120,6 +130,13 @@ Route::controller(WhatsAppOrderController::class)
             ->middleware('throttle:120,1');
     });
 
+
+Route::prefix('online-channels')
+    ->controller(\Modules\Order\Http\Controllers\Api\V1\OnlineChannelController::class)
+    ->group(function () {
+        Route::get('/', 'index')->middleware('can:admin.orders.index');
+        Route::put('{channel}', 'update')->where('channel', '[a-z]+')->middleware('can:admin.settings.edit');
+    });
 
 Route::prefix('aggregators')
     ->controller(AggregatorAdminController::class)

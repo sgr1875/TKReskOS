@@ -74,6 +74,7 @@ class SaveOrderService implements SaveOrderServiceInterface
      */
     private function createOrder(Branch $branch, ?User $user, array $data): Order
     {
+        $this->assertSeatsAvailable(isset($data['table_id']) ? (int) $data['table_id'] : null, $data['seats'] ?? [], null);
         $isDineIn = $data['type'] === OrderType::DineIn->value;
         $tableMergeId = null;
 
@@ -126,6 +127,7 @@ class SaveOrderService implements SaveOrderServiceInterface
                     ? ($data['scheduled_at'] ?? null)
                     : null,
                 'guest_count' => $data['guest_count'] ?? 1,
+                ...(isset($data['seats']) ? ['seats' => $this->seatsValue($data['seats'])] : []),
                 'notes' => $data['notes'] ?? null,
                 'order_date' => now(),
                 'served_at' => $isDineIn ? now() : null,
@@ -153,6 +155,53 @@ class SaveOrderService implements SaveOrderServiceInterface
         foreach ($statuses as $status) {
             $order->storeStatusLog(status: $status);
         }
+    }
+
+    /**
+     * Chairs on a shared table: each chair belongs to one open order, so each customer gets their own bill.
+     * Rejects a chair above the table's capacity, or one already covered by another open order on the table.
+     *
+     * @param  list<int>  $seats
+     */
+    private function assertSeatsAvailable(?int $tableId, array $seats, ?int $exceptOrderId): void
+    {
+        $seats = array_values(array_unique(array_map('intval', $seats)));
+        if ($tableId === null || $seats === []) {
+            return;
+        }
+
+        $capacity = (int) \Illuminate\Support\Facades\DB::table('tables')->where('id', $tableId)->value('capacity');
+        if ($capacity > 0 && max($seats) > $capacity) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'seats' => "This table has {$capacity} chairs. Choose chairs from 1 to {$capacity}.",
+            ]);
+        }
+
+        $taken = Order::query()
+            ->where('table_id', $tableId)
+            ->activeOrders()
+            ->when($exceptOrderId !== null, fn ($query) => $query->where('id', '!=', $exceptOrderId))
+            ->whereNotNull('seats')
+            ->pluck('seats')
+            ->flatMap(fn (string $seats) => array_map('intval', explode(',', $seats)))
+            ->unique()
+            ->all();
+
+        $clash = array_values(array_intersect($seats, $taken));
+        if ($clash !== []) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'seats' => 'Chair '.implode(', ', $clash).' already has an open order on this table.',
+            ]);
+        }
+    }
+
+    /** "2,3" for storage, or null when no chair is chosen. */
+    private function seatsValue(?array $seats): ?string
+    {
+        $values = collect($seats ?? [])->map(fn ($seat) => (int) $seat)->filter(fn (int $seat) => $seat > 0)
+            ->unique()->sort()->values();
+
+        return $values->isEmpty() ? null : $values->implode(',');
     }
 
     /**
@@ -317,6 +366,7 @@ class SaveOrderService implements SaveOrderServiceInterface
      */
     private function updateOrder(Order $order, ?User $user, array $data): Order
     {
+        $this->assertSeatsAvailable($order->table_id, $data['seats'] ?? [], $order->id);
         $isDineIn = $data['type'] === OrderType::DineIn->value;
         $total = $this->pricing->total()->amount();
         $tableId = $isDineIn ? ($data['table_id'] ?? null) : null;
@@ -355,6 +405,7 @@ class SaveOrderService implements SaveOrderServiceInterface
                 ? ($data['scheduled_at'] ?? null)
                 : null,
             'guest_count' => $data['guest_count'] ?? 1,
+            ...(array_key_exists('seats', $data) ? ['seats' => $this->seatsValue($data['seats'])] : []),
             'notes' => $data['notes'] ?? null,
             'modified_at' => now(),
             'modified_by' => $user?->id ?? auth()->id(),

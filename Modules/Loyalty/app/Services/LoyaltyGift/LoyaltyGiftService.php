@@ -107,7 +107,7 @@ class LoyaltyGiftService implements LoyaltyGiftServiceInterface
             ->lockForUpdate()
             ->findOrFail($rewardId);
 
-        $branchId = auth()->user()->effective_branch->id;
+        $branchId = (int) ($ctx['branch_id'] ?? auth()->user()?->effective_branch?->id ?? 0);
 
         $conditions = $reward->conditions ?? [];
         $availableDays = $conditions['available_days'] ?? null;

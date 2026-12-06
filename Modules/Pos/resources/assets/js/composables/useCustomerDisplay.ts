@@ -18,11 +18,11 @@ export function useCustomerDisplay(context: () => { scope: string; locale: strin
     channel?.close()
     cart.value = null
     lastUpdated.value = null
-    if (typeof BroadcastChannel === 'undefined' || !context().scope) {
+    if (typeof BroadcastChannel === 'undefined') {
       connection.value = 'unavailable'
       return
     }
-    channel = new BroadcastChannel(`forkiva:customer-display:${context().scope}`)
+    channel = new BroadcastChannel(`forkiva:customer-display:${context().scope || 'idle'}`)
     channel.onmessage = (event) => {
       if (event.data?.type === 'snapshot') {
         cart.value = event.data.cart

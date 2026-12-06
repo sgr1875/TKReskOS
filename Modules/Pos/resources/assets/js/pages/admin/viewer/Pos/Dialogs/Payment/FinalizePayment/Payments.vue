@@ -27,12 +27,17 @@ function removePayment(index: number) {
 }
 
 function needsTransactionId(method: string | null) {
-  return ['card', 'bank_transfer', 'mobile_wallet'].includes(method ?? '')
+  return ['card', 'upi', 'bank_transfer', 'mobile_wallet'].includes(method ?? '')
 }
 
 function updatePaymentMethod(payment: Record<string, any>, method: string | null) {
   if (!needsTransactionId(method)) payment.transaction_id = null
   if (method !== 'gift_card') payment.gift_card_code = null
+}
+
+function selectPaymentMethod(payment: Record<string, any>, method: string) {
+  payment.method = method
+  updatePaymentMethod(payment, method)
 }
 </script>
 
@@ -69,19 +74,31 @@ function updatePaymentMethod(payment: Record<string, any>, method: string | null
         cols="12"
         md="4"
       >
-        <VSelect
-          v-model="payment.method"
+        <div
+          class="payment-method-picker"
+          role="group"
+          :aria-label="t('order::attributes.payments.payments.*.method')"
           :data-payment-field="`payments.${index}.method`"
-          hide-details="auto"
-          @update:model-value="updatePaymentMethod(payment, $event)"
-          :error="!!form.errors.value?.[`payments.${index}.method`]"
-          :error-messages="form.errors.value?.[`payments.${index}.method`]"
-          item-title="name"
-          item-value="id"
-          :items="meta.paymentMethods"
-          :label="t('order::attributes.payments.payments.*.method')"
-          :readonly="form.loading.value"
-        />
+        >
+          <VBtn
+            v-for="option in meta.paymentMethods"
+            :key="option.id"
+            class="payment-method-btn"
+            :color="payment.method === option.id ? 'primary' : undefined"
+            :variant="payment.method === option.id ? 'flat' : 'outlined'"
+            :aria-pressed="payment.method === option.id ? 'true' : 'false'"
+            :disabled="form.loading.value"
+            @click="selectPaymentMethod(payment, option.id)"
+          >
+            {{ option.name }}
+          </VBtn>
+        </div>
+        <div
+          v-if="form.errors.value?.[`payments.${index}.method`]"
+          class="text-error text-caption mt-1"
+        >
+          {{ form.errors.value?.[`payments.${index}.method`] }}
+        </div>
       </VCol>
       <VCol
         cols="12"
@@ -158,6 +175,19 @@ function updatePaymentMethod(payment: Record<string, any>, method: string | null
   h4 {
     font-size: 18px;
   }
+}
+.payment-method-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.payment-method-btn {
+  flex: 1 1 96px;
+  min-height: 52px;
+  min-width: 96px;
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: none;
 }
 .payment-entry {
   display: grid;

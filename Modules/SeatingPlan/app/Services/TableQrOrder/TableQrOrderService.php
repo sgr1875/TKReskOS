@@ -465,6 +465,7 @@ class TableQrOrderService implements TableQrOrderServiceInterface
         }
 
         return Product::query()
+            ->forSale()
             ->with([
                 'taxes',
                 'files',

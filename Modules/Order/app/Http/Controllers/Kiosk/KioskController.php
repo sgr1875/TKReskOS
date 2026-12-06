@@ -69,7 +69,7 @@ class KioskController extends Controller
         $productRows = DB::table('products as p')
             ->join('product_categories as pc', 'pc.product_id', '=', 'p.id')
             ->join('categories as c', 'c.id', '=', 'pc.category_id')
-            ->whereIn('p.menu_id', $menuIds)->where('p.is_active', 1)->where('c.is_active', 1)
+            ->whereIn('p.menu_id', $menuIds)->where('p.is_active', 1)->where('p.is_for_sale', 1)->where('c.is_active', 1)
             ->orderBy('p.id')
             ->get(['p.id', 'p.name', 'p.price', 'p.menu_id', 'p.dine_in_available', 'p.takeaway_available', 'pc.category_id']);
 
@@ -159,7 +159,7 @@ class KioskController extends Controller
             'branch_id' => $branchId,
             'menus' => $menus->map(fn ($m) => ['id' => (int) $m->id, 'name' => $this->text($m->name)])->values(),
             'categories' => $categories,
-            'products' => array_values($products),
+            'products' => $this->orderedProducts($products),
         ]);
     }
 
@@ -304,8 +304,36 @@ class KioskController extends Controller
             'order_number' => $order->reference_no,
             'status' => 'paid',
             'receipt' => \Modules\Order\Services\Kiosk\KioskReceipt::build((int) $order->id),
+            'receipt_pdf' => $this->receiptPdf($order),
             'award' => $award,
         ], 201);
+    }
+
+    /**
+     * Base64 PDF of the paid order's invoice, rendered with the template chosen in Kiosk settings.
+     * Null when no template is chosen or the invoice is missing. A render failure never fails the payment.
+     */
+    private function receiptPdf(\Modules\Order\Models\Order $order): ?string
+    {
+        $templateId = (int) setting('kiosk_receipt_template_id', 0);
+        if ($templateId === 0) {
+            return null;
+        }
+
+        try {
+            $invoice = $order->getInvoice();
+            $template = \Modules\Invoice\Models\InvoiceTemplate::query()->find($templateId);
+            if (! $invoice || ! $template) {
+                return null;
+            }
+
+            return base64_encode(app(\Modules\Invoice\Services\InvoicePDF\InvoicePDFServiceInterface::class)
+                ->renderWithTemplateFor($invoice, $template));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
     }
 
     /**
@@ -387,7 +415,9 @@ class KioskController extends Controller
         // Refuse items that are not sold for this order type (per-product dine-in / takeaway flags).
         $column = $data['type'] === 'dine_in' ? 'dine_in_available' : 'takeaway_available';
         $ids = array_map(fn ($i) => (int) $i['product_id'], $data['items']);
-        $blocked = DB::table('products')->whereIn('id', $ids)->where($column, 0)->pluck('id')->all();
+        $blocked = DB::table('products')->whereIn('id', $ids)
+            ->where(fn ($q) => $q->where($column, 0)->orWhere('is_for_sale', 0))
+            ->pluck('id')->all();
         if ($blocked !== []) {
             throw ValidationException::withMessages([
                 'items' => [$data['type'] === 'dine_in'
@@ -686,5 +716,18 @@ class KioskController extends Controller
         $amount = data_get($quote, 'pricing.total.amount', data_get($quote, 'body.pricing.total.amount'));
 
         return is_numeric($amount) ? round((float) $amount, 2) : null;
+    }
+
+    /**
+     * Products in the kiosk sequence set in Settings > Kiosk. Products not in the saved list keep their admin order after the listed ones.
+     */
+    private function orderedProducts(array $products): array
+    {
+        $saved = array_flip(array_map('intval', (array) setting('kiosk_product_order', [])));
+
+        return collect(array_values($products))
+            ->sortBy(fn (array $p, int $k) => $saved[$p['id']] ?? (100000 + $k))
+            ->values()
+            ->all();
     }
 }

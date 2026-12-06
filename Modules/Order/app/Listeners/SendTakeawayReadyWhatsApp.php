@@ -37,7 +37,7 @@ class SendTakeawayReadyWhatsApp
 
         try {
             $whatsapp->sendOrderReady(
-                $order->notify_whatsapp,
+                \Modules\Order\Listeners\SendWebsiteOrderCompletedWhatsApp::whatsappNumber((string) $order->notify_whatsapp),
                 (string) $order->reference_no,
                 app(OrderStatusLinkService::class)->url((int) $order->id),
             );

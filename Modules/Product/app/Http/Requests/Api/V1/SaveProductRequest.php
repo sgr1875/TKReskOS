@@ -74,6 +74,13 @@ class SaveProductRequest extends Request
             'new_from' => 'nullable|date',
             'new_to' => 'nullable|date|after:new_from',
             'is_active' => 'required|boolean',
+            'is_for_sale' => 'sometimes|boolean',
+            'internal_kind' => [
+                'nullable',
+                Rule::requiredIf($this->notForSale()),
+                Rule::prohibitedIf(! $this->notForSale() && $this->filled('internal_kind')),
+                Rule::in(\Modules\Product\Models\Product::INTERNAL_KINDS),
+            ],
             'inventory_consumption_mode' => ['required', Rule::enum(ProductInventoryConsumptionMode::class)],
             'produced_ingredient_id' => [
                 'nullable',
@@ -92,6 +99,12 @@ class SaveProductRequest extends Request
                 'max:99999.999999',
             ],
         ];
+    }
+
+    /** True when the request marks the item as not for sale (kitchen-only). */
+    private function notForSale(): bool
+    {
+        return $this->has('is_for_sale') && ! $this->boolean('is_for_sale');
     }
 
     /**

@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import * as api from '@/modules/hrms/api/hrms.api.ts'
+import WorkforceInsights from '@/modules/hrms/components/WorkforceInsights.vue'
 
 const loading = ref(false)
 const error = ref<string | null>(null)
@@ -110,6 +111,7 @@ onMounted(load)
 
 <template>
   <div class="hr-dash">
+    <WorkforceInsights />
     <VAlert v-if="error" class="mb-4" closable type="error" variant="tonal" @click:close="error = null">{{ error }}</VAlert>
 
     <!-- Header -->

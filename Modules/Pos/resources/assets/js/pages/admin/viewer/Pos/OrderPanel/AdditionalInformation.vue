@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { UseCart } from '@/modules/cart/composables/cart.ts'
 import type { PosForm, PosMeta } from '@/modules/pos/contracts/posViewer.ts'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DateTimePicker from '@/modules/core/components/Form/DateTimePicker.vue'
 import PosExtensionRenderer from '@/modules/pos/components/PosExtensionRenderer.vue'
@@ -13,6 +14,14 @@ const props = defineProps<{
 const { processing, data } = props.cart
 const { t } = useI18n()
 const { form } = toRefs(props)
+
+// Chairs on this table. Each chair picked here is billed on its own order.
+const seatItems = computed(() =>
+  Array.from({ length: Number(form.value.table?.capacity) || 0 }, (_, index) => ({
+    title: `Chair ${index + 1}`,
+    value: index + 1,
+  })),
+)
 const isDeliveryOrder = computed(() => data.value.orderType?.id === 'delivery')
 </script>
 
@@ -82,6 +91,24 @@ const isDeliveryOrder = computed(() => data.value.orderType?.id === 'delivery')
           density="compact"
           prepend-inner-icon="tabler-users"
           :label="t('order::attributes.orders.guest_count')"
+          :readonly="processing"
+        />
+      </VCol>
+      <VCol
+        v-if="!isDeliveryOrder && seatItems.length > 0"
+        cols="12"
+      >
+        <VSelect
+          v-model="form.meta.seats"
+          chips
+          closable-chips
+          clearable
+          density="compact"
+          :items="seatItems"
+          item-title="title"
+          item-value="value"
+          label="Chairs for this bill"
+          multiple
           :readonly="processing"
         />
       </VCol>

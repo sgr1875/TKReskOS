@@ -47,6 +47,7 @@ class EventServiceProvider extends ServiceProvider
             SendKitchenItemReadyNotification::class,
             SendOrderStatusChangedNotification::class,
             \Modules\Order\Listeners\SendTakeawayReadyWhatsApp::class,
+            \Modules\Order\Listeners\SendWebsiteOrderCompletedWhatsApp::class,
             \Modules\Order\Listeners\RecordOrderPickedAt::class,
         ],
         OrderVoided::class => [

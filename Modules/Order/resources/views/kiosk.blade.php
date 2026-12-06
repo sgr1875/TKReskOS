@@ -460,6 +460,7 @@
         <div id="awardText" class="award-text"></div>
       </div>
       <div id="receipt" class="receipt" hidden></div>
+      <button class="btn" id="printReceipt" hidden style="margin-top:12px">Print receipt</button>
       <p>Please wait for your number to be called.</p>
       <button class="btn" id="newOrder" style="margin-top:20px">New order</button>
     </div>
@@ -602,14 +603,27 @@
   document.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => show(Number(b.dataset.go)));
 
   // Step 3: menu
-  async function loadMenu() {
+  // The menu is saved on this device. A saved menu shows at once; the server copy refreshes behind it.
+  const MENU_CACHE = 'kiosk_menu_cache_v1';
+  function applyMenu(data) {
+    state.categories = data.categories; state.products = data.products;
+    // Show only menus that have products, so the screen never opens on an empty menu.
+    state.menus = data.menus.filter((m) => state.products.some((p) => p.menu_id === m.id));
+    if (!state.menuId || !state.menus.find((m) => m.id === state.menuId)) state.menuId = state.menus[0]?.id ?? null;
+  }
+  async function refreshMenu() {
     const r = await api('/kiosk/menu');
     if (!r.ok) return false;
-    state.categories = r.data.categories; state.products = r.data.products;
-    // Show only menus that have products, so the screen never opens on an empty menu.
-    state.menus = r.data.menus.filter((m) => state.products.some((p) => p.menu_id === m.id));
-    if (!state.menuId || !state.menus.find((m) => m.id === state.menuId)) state.menuId = state.menus[0]?.id ?? null;
+    try { localStorage.setItem(MENU_CACHE, JSON.stringify(r.data)); } catch (e) {}
+    applyMenu(r.data);
+    if (state.step === 3) renderMenu();
     return true;
+  }
+  async function loadMenu() {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(MENU_CACHE) || 'null'); } catch (e) {}
+    if (cached) { applyMenu(cached); refreshMenu(); return true; }
+    return refreshMenu();
   }
   function renderMenu() {
     $('menuMsg').textContent = '';
@@ -1140,6 +1154,7 @@
     $('orderNo').textContent = state.orderNo;
     renderAward(r.data.award);
     renderReceipt(r.data.receipt);
+    setReceiptPdf(r.data.receipt_pdf);
     show(6);
   };
 
@@ -1155,6 +1170,27 @@
   }
 
   // 80 mm receipt. Built with textContent only, so product names cannot inject markup.
+  // Receipt PDF rendered with the template chosen in Kiosk settings. It prints from a hidden frame; the button reprints it.
+  let receiptPdf = null;
+  function setReceiptPdf(b64) {
+    receiptPdf = b64 || null;
+    $('printReceipt').hidden = !receiptPdf;
+    if (receiptPdf) printReceiptPdf();
+  }
+  function printReceiptPdf() {
+    if (!receiptPdf) return;
+    const bytes = Uint8Array.from(atob(receiptPdf), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;width:0;height:0;border:0;visibility:hidden';
+    frame.onload = () => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.open(url, '_blank'); }
+    };
+    frame.src = url;
+    document.body.appendChild(frame);
+  }
+  $('printReceipt').addEventListener('click', printReceiptPdf);
+
   function renderReceipt(rc) {
     const box = $('receipt');
     box.replaceChildren();

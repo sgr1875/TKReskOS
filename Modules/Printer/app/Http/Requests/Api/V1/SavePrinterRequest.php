@@ -22,6 +22,7 @@ class SavePrinterRequest extends Request
             'options' => 'required|array',
             'options.qintrix_id' => 'required|string|max:255',
             'options.paper_size' => ['required', Rule::enum(PrinterPaperSize::class)],
+            'options.invoice_template_id' => 'nullable|integer|exists:invoice_templates,id',
         ];
     }
 

@@ -81,9 +81,17 @@ class KitchenViewerService implements KitchenViewerServiceInterface
                 'updated_at',
             ])
             ->with($this->kitchenOrderRelations($categoryIds, $deliveryFeature->enabled()))
+            ->when(
+                ($filters['source'] ?? null) === 'online',
+                fn ($query) => $query->orderByRaw(
+                    "CASE orders.source WHEN 'whatsapp' THEN 1 WHEN 'website' THEN 2 WHEN 'swiggy' THEN 3 WHEN 'zomato' THEN 4 ELSE 5 END"
+                ),
+            )
             ->orderByDesc('updated_at')
             ->limit($filters['limit'] + 1)
             ->get();
+
+        $this->applyChannelPrepTimes($orders);
 
         $hasMore = $orders->count() > $filters['limit'];
 
@@ -225,10 +233,40 @@ class KitchenViewerService implements KitchenViewerServiceInterface
             );
     }
 
-    /** Remote channels shown on the online KDS: aggregators and WhatsApp orders. */
+    /** Remote channels shown on the online KDS: aggregators, WhatsApp and website orders. */
     public static function onlineSources(): array
     {
-        return [...AggregatorPlatform::values(), 'whatsapp'];
+        return [...AggregatorPlatform::values(), 'whatsapp', 'website'];
+    }
+
+    /**
+     * Channel prep timings (Settings > Kitchen): an item with no product prep time of its own takes the
+     * timing for its order's channel. Only changes the in-memory value sent to the KDS; nothing is saved.
+     */
+    public const CHANNEL_PREP_SETTINGS = [
+        'swiggy' => ['minutes' => 'swiggy_prep_minutes', 'enabled' => 'swiggy_prep_enabled'],
+        'zomato' => ['minutes' => 'zomato_prep_minutes', 'enabled' => 'zomato_prep_enabled'],
+        'whatsapp' => ['minutes' => 'whatsapp_prep_minutes', 'enabled' => 'whatsapp_prep_enabled'],
+        'website' => ['minutes' => 'online_prep_minutes', 'enabled' => 'online_prep_enabled'],
+    ];
+
+    private function applyChannelPrepTimes($orders): void
+    {
+        foreach ($orders as $order) {
+            $keys = self::CHANNEL_PREP_SETTINGS[(string) $order->getRawOriginal('source')] ?? null;
+            if ($keys === null || ! filter_var(setting($keys['enabled'], false), FILTER_VALIDATE_BOOLEAN)) {
+                continue;
+            }
+            $minutes = min(240, max(0, (int) setting($keys['minutes'], 0)));
+            if ($minutes <= 0 || ! $order->relationLoaded('products')) {
+                continue;
+            }
+            foreach ($order->products as $item) {
+                if ((int) $item->prep_time_minutes <= 0) {
+                    $item->prep_time_minutes = $minutes;
+                }
+            }
+        }
     }
 
     /**

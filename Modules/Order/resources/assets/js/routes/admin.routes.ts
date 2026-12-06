@@ -25,6 +25,12 @@ const adminRoutes: RouteRecordRaw[] = [
         meta: { title: 'WhatsApp orders', permission: 'admin.orders.index' },
       },
       {
+        path: 'website',
+        name: 'admin.aggregators.website',
+        component: () => import('@/modules/order/pages/admin/aggregator/WebsiteOrders.vue'),
+        meta: { title: 'Website orders', permission: 'admin.orders.index' },
+      },
+      {
         path: 'whatsapp/messages',
         name: 'admin.aggregators.whatsapp-messages',
         component: () => import('@/modules/order/pages/admin/aggregator/WhatsAppTemplates.vue'),

@@ -1,8 +1,19 @@
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-defineProps<{ form: any }>()
+const props = defineProps<{ form: any }>()
 const { t } = useI18n()
+
+const kindItems = computed(() => [
+  { title: t('product::products.form.internal_kind.semi_finished'), value: 'semi_finished' },
+  { title: t('product::products.form.internal_kind.finished'), value: 'finished' },
+])
+
+function setForSale(value: boolean | null) {
+  props.form.state.is_for_sale = value !== false
+  if (props.form.state.is_for_sale) props.form.state.internal_kind = null
+}
 </script>
 
 <template>
@@ -19,6 +30,31 @@ const { t } = useI18n()
     </VCardTitle>
     <VCardText>
       <VRow>
+        <VCol cols="12">
+          <VSwitch
+            :model-value="form.state.is_for_sale !== false"
+            color="primary"
+            :label="t('product::attributes.products.is_for_sale')"
+            @update:model-value="setForSale"
+          />
+          <div class="text-body-2 text-medium-emphasis">
+            {{ t('product::products.form.not_for_sale_help') }}
+          </div>
+        </VCol>
+        <VCol
+          v-if="form.state.is_for_sale === false"
+          cols="12"
+        >
+          <VSelect
+            v-model="form.state.internal_kind"
+            :error="!!form.errors.value?.internal_kind"
+            :error-messages="form.errors.value?.internal_kind"
+            item-title="title"
+            item-value="value"
+            :items="kindItems"
+            :label="t('product::attributes.products.internal_kind')"
+          />
+        </VCol>
         <VCol cols="12">
           <VTextField
             v-integer-en

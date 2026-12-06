@@ -50,6 +50,7 @@
             "App\\": "app/",
             "Modules\\": "Modules/",
             "Modules\\SalesInsights\\": "Modules/SalesInsights/app/",
+            "Modules\\Delivery\\": "Modules/Delivery/app/",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }

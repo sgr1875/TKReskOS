@@ -6,6 +6,7 @@ import Footer from '@/app/layouts/components/Footer.vue'
 import HeaderPage from '@/app/layouts/components/HeaderPage.vue'
 import NavbarAction from '@/app/layouts/components/NavbarAction.vue'
 import NavbarFullscreenSwitcher from '@/app/layouts/components/NavbarFullscreenSwitcher.vue'
+import OnlineChannelsSwitcher from '@/modules/order/components/OnlineChannelsSwitcher.vue'
 import NavItems from '@/app/layouts/components/NavItems.vue'
 import UserProfile from '@/app/layouts/components/UserProfile/Index.vue'
 import VerticalNavLayout from '@/app/layouts/components/VerticalNavLayout.vue'
@@ -71,6 +72,7 @@ const activeWorkspace = computed(() =>
         <VSpacer />
 
         <NotificationBell class="me-2" />
+        <OnlineChannelsSwitcher class="me-2" />
         <NavbarFullscreenSwitcher class="me-2" />
         <UserProfile />
       </div>

@@ -28,6 +28,10 @@ class AggregatorWebhookController extends Controller
             return response()->json(['message' => 'Invalid signature.'], 401);
         }
 
+        if (! \Modules\Setting\Support\OnlineChannelAvailability::isOpen($source->value)) {
+            return response()->json(['message' => \Modules\Setting\Support\OnlineChannelAvailability::CLOSED_MESSAGE], 503);
+        }
+
         $result = $service->receive($source, $request->json()->all());
 
         return response()->json(['data' => $result], $result['status'] === 'failed' ? 422 : 200);

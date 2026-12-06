@@ -255,12 +255,17 @@ class Order extends Model implements ModelExportDefinitionInterface
      */
     public static function generateOrderNumber(int $branchId): string
     {
-        $count = Order::where('branch_id', $branchId)
+        // Highest number used today + 1. Counting rows breaks once orders are deleted (the count drops and the
+        // next number collides with an existing one).
+        $highest = (int) Order::where('branch_id', $branchId)
             ->where('order_date', '>=', DateRange::start(today()))
             ->where('order_date', '<', DateRange::endExclusive(today()))
-            ->count();
+            ->selectRaw('MAX(CAST(order_number AS UNSIGNED)) as highest')
+            ->value('highest');
 
-        return str_pad($count + 1, $count < 100 ? 2 : 3, '0', STR_PAD_LEFT);
+        $next = $highest + 1;
+
+        return str_pad($next, $next < 100 ? 2 : 3, '0', STR_PAD_LEFT);
     }
 
     /**

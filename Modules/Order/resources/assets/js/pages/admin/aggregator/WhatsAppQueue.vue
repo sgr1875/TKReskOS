@@ -49,6 +49,8 @@ const paymentLabel = (s: string | null) =>
 const paymentColor = (s: string | null) => (s === 'paid' ? 'success' : s === 'reference_received' ? 'warning' : 'default')
 // Accept sends the order to the kitchen. Pending and confirmed orders are both still held.
 const canAccept = (s: string) => s === 'pending' || s === 'confirmed'
+// A cancelled order can never be paid, so the payment button is hidden for it.
+const canConfirmPayment = (row: WhatsAppOrderRow) => row.status !== 'cancelled' && !!row.payment_status && row.payment_status !== 'paid'
 // Cancel is offered only for unpaid, open orders. Paid orders need a refund from the payments screen.
 const canCancel = (row: WhatsAppOrderRow) =>
   row.payment_status !== 'paid' && ['pending', 'confirmed', 'preparing', 'ready'].includes(row.status)
@@ -252,7 +254,7 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <VBtn
-                v-if="item.payment_status && item.payment_status !== 'paid'"
+                v-if="canConfirmPayment(item)"
                 size="small"
                 color="success"
                 variant="outlined"

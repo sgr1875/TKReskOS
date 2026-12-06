@@ -15,11 +15,14 @@ final class OrderStatusLinkService
     /** How long the status link stays open after an order is picked. */
     public const PICKED_LINK_MINUTES = 3;
 
+    /** Website orders keep their tracking link open for a day after completion (the link carries the bill list). */
+    public const WEBSITE_LINK_HOURS = 24;
+
     /**
      * A link stops working this long after the order was picked. Orders still in progress never expire.
      * Picked orders with no recorded time are treated as expired.
      */
-    public static function isExpired(string $status, ?string $pickedAt, ?string $updatedAt): bool
+    public static function isExpired(string $status, ?string $pickedAt, ?string $updatedAt, ?string $source = null): bool
     {
         if (! in_array($status, ['served', 'completed'], true)) {
             return false;
@@ -31,7 +34,9 @@ final class OrderStatusLinkService
             return true;
         }
 
-        return now()->greaterThan(Carbon::parse($since)->addMinutes(self::PICKED_LINK_MINUTES));
+        $minutes = $source === 'website' ? self::WEBSITE_LINK_HOURS * 60 : self::PICKED_LINK_MINUTES;
+
+        return now()->greaterThan(Carbon::parse($since)->addMinutes($minutes));
     }
 
     /**

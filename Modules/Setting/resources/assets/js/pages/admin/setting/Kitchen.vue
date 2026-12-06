@@ -37,6 +37,18 @@ const form = useForm<KitchenSettings>({
   kitchen_order_updated_sound: 'double_beep',
   kitchen_sound_volume: 70,
   kitchen_clear_after_close_minutes: 30,
+  swiggy_prep_minutes: 0,
+  zomato_prep_minutes: 0,
+  whatsapp_prep_minutes: 0,
+  online_prep_minutes: 0,
+  swiggy_prep_enabled: false,
+  zomato_prep_enabled: false,
+  whatsapp_prep_enabled: false,
+  online_prep_enabled: false,
+  website_service_enabled: true,
+  swiggy_service_enabled: true,
+  zomato_service_enabled: true,
+  whatsapp_service_enabled: true,
 })
 const kitchenSoundVolume = computed({
   get: () => form.state.kitchen_sound_volume ?? 0,
@@ -44,6 +56,13 @@ const kitchenSoundVolume = computed({
     form.state.kitchen_sound_volume = Number(value)
   },
 })
+
+const channelTimingFields = [
+  { key: 'swiggy_prep_minutes', enabledKey: 'swiggy_prep_enabled', serviceKey: 'swiggy_service_enabled', label: 'Swiggy' },
+  { key: 'zomato_prep_minutes', enabledKey: 'zomato_prep_enabled', serviceKey: 'zomato_service_enabled', label: 'Zomato' },
+  { key: 'whatsapp_prep_minutes', enabledKey: 'whatsapp_prep_enabled', serviceKey: 'whatsapp_service_enabled', label: 'WhatsApp' },
+  { key: 'online_prep_minutes', enabledKey: 'online_prep_enabled', serviceKey: 'website_service_enabled', label: 'Website online' },
+] as const
 
 function submit() {
   form.submit(() => update('kitchen', form.state))
@@ -218,6 +237,49 @@ watch(
               :error-messages="form.errors.value?.kitchen_clear_after_close_minutes"
               :hint="t('setting::settings.kitchen_clear_after_close_hint')"
               :label="t('setting::attributes.settings.kitchen_clear_after_close_minutes')"
+              persistent-hint
+            />
+          </VCol>
+
+          <VCol cols="12">
+            <VDivider class="my-2" />
+          </VCol>
+
+          <VCol cols="12">
+            <div class="text-subtitle-1 font-weight-medium mb-1">Online order timing</div>
+            <div class="text-body-2 text-medium-emphasis mb-3">
+              Target preparation minutes per channel. The Online KDS counts down from this when a dish has no prep time of its own. 0 means use the dish's prep time.
+            </div>
+          </VCol>
+
+          <VCol
+            v-for="field in channelTimingFields"
+            :key="field.key"
+            cols="12"
+            md="6"
+          >
+            <VSwitch
+              v-model="form.state[field.serviceKey]"
+              color="primary"
+              :label="`${field.label} orders: ${form.state[field.serviceKey] ? 'Accepting' : 'Closed'}`"
+              class="mb-1"
+              inset
+            />
+            <VSwitch
+              v-model="form.state[field.enabledKey]"
+              color="primary"
+              :disabled="!form.state[field.serviceKey]"
+              :label="`${field.label} prep timer: ${form.state[field.enabledKey] ? 'On' : 'Off'}`"
+              class="mb-2"
+              inset
+            />
+            <VTextField
+              v-model="form.state[field.key]"
+              v-integer-en
+              :disabled="!form.state[field.enabledKey] || !form.state[field.serviceKey]"
+              :error="!!form.errors.value?.[field.key]"
+              :error-messages="form.errors.value?.[field.key]"
+              :label="field.label + ' prep time (minutes)'"
               persistent-hint
             />
           </VCol>

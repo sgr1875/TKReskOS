@@ -3,6 +3,7 @@
 namespace Modules\Pos\Services\PosViewer;
 
 use Modules\Core\Support\Tenancy\CurrentCompany;
+use Modules\Media\Models\Media;
 use App\Forkiva;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -52,6 +53,10 @@ class PosViewerService implements PosViewerServiceInterface
             'directions' => [],
             'reasons' => [],
             'sounds' => $this->soundSettings(),
+            // Same UPI details the website and kiosk use, so the customer display can show the same QR.
+            'upi' => $this->upiForDisplay(),
+            // Looping demo video for the customer display's idle screen (Settings > POS).
+            'display_video' => Media::getCacheMedia(setting('customer_display_video'))?->url,
         ];
 
         if (is_null($data['branch_id'])) {
@@ -153,6 +158,20 @@ class PosViewerService implements PosViewerServiceInterface
         return $data;
     }
 
+    /** UPI payee for the customer display QR, or null when no UPI ID is set in Settings. */
+    private function upiForDisplay(): ?array
+    {
+        $upiId = trim((string) setting('upi_id', ''));
+        if ($upiId === '') {
+            return null;
+        }
+
+        return [
+            'id' => $upiId,
+            'payee_name' => (string) (setting('upi_payee_name') ?: 'Thayar'),
+        ];
+    }
+
     /**
      * Return the POS sound profile without exposing unrelated application settings.
      *
@@ -240,6 +259,7 @@ class PosViewerService implements PosViewerServiceInterface
             ->values();
 
         return Product::query()
+            ->forSale()
             ->with([
                 'taxes',
                 'files',

@@ -144,6 +144,8 @@ class SettingService implements SettingServiceInterface
             ->orderBy('c.order')->orderBy('p.id')
             ->get(['p.id', 'p.name', 'p.is_active', 'c.id as category_id', 'c.name as category_name']);
 
+        // Saved kiosk product sequence (product ids, first = shown first). Unlisted products keep their category order after the listed ones.
+        $savedProducts = array_flip(array_map('intval', (array) setting('kiosk_product_order', [])));
         $seen = [];
         $items = [];
         foreach ($rows as $r) {
@@ -157,10 +159,11 @@ class SettingService implements SettingServiceInterface
                 'is_active' => (bool) $r->is_active,
                 'category_id' => (int) $r->category_id,
                 'category_name' => $this->localText($r->category_name),
+                'sequence' => isset($savedProducts[(int) $r->id]) ? $savedProducts[(int) $r->id] + 1 : null,
             ];
         }
 
-        return $items;
+        return collect($items)->sortBy(fn ($i, $k) => $savedProducts[$i['id']] ?? (100000 + $k))->values()->all();
     }
 
     private function localText(?string $json): string
@@ -286,6 +289,8 @@ class SettingService implements SettingServiceInterface
             SettingSection::Pos => [
                 'service_charge_enabled' => (bool) ($settings['service_charge_enabled'] ?? false),
                 'takeaway_packing_flat' => (float) ($settings['takeaway_packing_flat'] ?? 0),
+                'pos_invoice_template_id' => $settings['pos_invoice_template_id'] ?? null,
+                'customer_display_video' => $settings['customer_display_video'] ?? null,
                 'packing_enabled' => (bool) ($settings['packing_enabled'] ?? true),
                 'pos_sound_enabled' => $settings['pos_sound_enabled'] ?? true,
                 'pos_sound_volume' => $settings['pos_sound_volume'] ?? 65,
@@ -308,6 +313,18 @@ class SettingService implements SettingServiceInterface
                 'kitchen_order_updated_sound' => $settings['kitchen_order_updated_sound'] ?? 'double_beep',
                 'kitchen_sound_volume' => $settings['kitchen_sound_volume'] ?? 70,
                 'kitchen_clear_after_close_minutes' => $settings['kitchen_clear_after_close_minutes'] ?? 30,
+                'swiggy_prep_minutes' => $settings['swiggy_prep_minutes'] ?? 0,
+                'zomato_prep_minutes' => $settings['zomato_prep_minutes'] ?? 0,
+                'whatsapp_prep_minutes' => $settings['whatsapp_prep_minutes'] ?? 0,
+                'online_prep_minutes' => $settings['online_prep_minutes'] ?? 0,
+                'swiggy_prep_enabled' => $settings['swiggy_prep_enabled'] ?? false,
+                'zomato_prep_enabled' => $settings['zomato_prep_enabled'] ?? false,
+                'whatsapp_prep_enabled' => $settings['whatsapp_prep_enabled'] ?? false,
+                'online_prep_enabled' => $settings['online_prep_enabled'] ?? false,
+                'website_service_enabled' => $settings['website_service_enabled'] ?? true,
+                'swiggy_service_enabled' => $settings['swiggy_service_enabled'] ?? true,
+                'zomato_service_enabled' => $settings['zomato_service_enabled'] ?? true,
+                'whatsapp_service_enabled' => $settings['whatsapp_service_enabled'] ?? true,
             ],
             SettingSection::Indent => [
                 'approval_levels' => \Modules\Indent\Support\ApprovalChain::levels(),
@@ -316,6 +333,7 @@ class SettingService implements SettingServiceInterface
             ],
             SettingSection::Kiosk => [
                 'category_order' => array_values(array_map('intval', (array) setting('kiosk_category_order', []))),
+                'kiosk_receipt_template_id' => $settings['kiosk_receipt_template_id'] ?? null,
                 'categories' => $this->kioskCategories(),
                 'items' => $this->kioskItems(),
                 'whatsapp_country_code' => (string) setting('kiosk_whatsapp_country_code', '91'),
@@ -386,7 +404,7 @@ class SettingService implements SettingServiceInterface
                 ],
             ],
             SettingSection::Indent => [],
-            SettingSection::Kiosk => [],
+            SettingSection::Kiosk => ['invoice_templates' => $this->invoiceTemplateOptions()],
             SettingSection::Currency => [
                 'currencies' => Currency::toList(),
                 'frequencies' => Frequency::toArrayTrans(),
@@ -409,6 +427,9 @@ class SettingService implements SettingServiceInterface
                 ],
             ],
             SettingSection::Pos => [
+                'invoice_templates' => $this->invoiceTemplateOptions(),
+                // The picker needs the media object for its preview; the saved value is the media id.
+                'customer_display_video' => Media::getCacheMedia(setting('customer_display_video'), true),
                 'sounds' => collect(PosSound::cases())
                     ->map(fn (PosSound $sound) => [
                         'id' => $sound->value,
@@ -493,6 +514,14 @@ class SettingService implements SettingServiceInterface
                 : (string) setting('kiosk_lock_epoch', '');
             $data = [
                 'kiosk_category_order' => array_values(array_map('intval', $data['category_order'] ?? [])),
+                // Product sequence for the kiosk menu. Kept as-is when the request leaves it out.
+                'kiosk_product_order' => array_key_exists('product_order', $data)
+                    ? array_values(array_map('intval', $data['product_order'] ?? []))
+                    : array_values(array_map('intval', (array) setting('kiosk_product_order', []))),
+                // Receipt template for the kiosk screen. Empty means the built-in receipt.
+                'kiosk_receipt_template_id' => array_key_exists('kiosk_receipt_template_id', $data)
+                    ? ($data['kiosk_receipt_template_id'] ? (int) $data['kiosk_receipt_template_id'] : null)
+                    : (setting('kiosk_receipt_template_id') ?: null),
                 'kiosk_whatsapp_country_code' => $countryCode !== '' ? $countryCode : '91',
                 'kiosk_hours' => $hours,
                 'kiosk_temp_close' => $tempClose,
@@ -528,6 +557,24 @@ class SettingService implements SettingServiceInterface
             }
         }
         setting($data);
+        $this->refreshSettingBinding();
+    }
+
+    /**
+     * Invoice templates offered on the Kiosk and POS settings pages. Only roll templates (58mm, 80mm) are listed,
+     * because receipts print on a roll.
+     *
+     * @return list<array{id: int, name: string, paper_size: string}>
+     */
+    private function invoiceTemplateOptions(): array
+    {
+        return \Modules\Invoice\Models\InvoiceTemplate::query()
+            ->whereIn('paper_size', ['58mm', '80mm'])
+            ->orderBy('paper_size')->orderBy('name')
+            ->get(['id', 'name', 'paper_size'])
+            ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'paper_size' => $t->paper_size])
+            ->values()
+            ->all();
     }
 
     /**

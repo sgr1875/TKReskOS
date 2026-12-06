@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Only the loopback proxy (the thayar.in storefront bridge) may set the client IP, so per-visitor rate limits work.
+        $middleware->trustProxies(at: ['127.0.0.1'], headers: Request::HEADER_X_FORWARDED_FOR);
         $middleware->prepend(PrepareInstaller::class);
         $middleware->trimStrings(except: ['db_pass']);
         $middleware->web(['checkInstalled']);

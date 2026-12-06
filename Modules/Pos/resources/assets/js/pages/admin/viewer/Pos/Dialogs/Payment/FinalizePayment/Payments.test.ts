@@ -14,34 +14,46 @@ describe('payment reference visibility', () => {
     const wrapper = mount(Payments, {
       props: {
         form: { state: { payments: [payment] }, errors: ref({}), loading: ref(false) },
-        meta: { paymentMethods: [], order: { currency: 'USD' } },
+        meta: {
+          paymentMethods: [
+            { id: 'cash', name: 'Cash' },
+            { id: 'card', name: 'Card' },
+            { id: 'upi', name: 'UPI' },
+            { id: 'bank_transfer', name: 'Bank transfer' },
+            { id: 'mobile_wallet', name: 'Mobile wallet' },
+            { id: 'gift_card', name: 'Gift card' },
+          ],
+          order: { currency: 'USD' },
+        },
       },
       global: {
         stubs: {
           VRow: { template: '<div><slot /></div>' },
           VCol: { template: '<div><slot /></div>' },
-          VBtn: true,
-          VSelect: { name: 'VSelect', props: ['modelValue'], template: '<select />' },
+          VBtn: { emits: ['click'], template: '<button type="button" @click="$emit(\'click\')"><slot /></button>' },
           VTextField: { props: ['prefix'], template: '<input />' },
         },
         directives: { 'decimal-en': {} },
       },
     })
-    const method = wrapper.findComponent({ name: 'VSelect' })
+    const pick = async (id: string) => {
+      const label = { cash: 'Cash', card: 'Card', upi: 'UPI', bank_transfer: 'Bank transfer', mobile_wallet: 'Mobile wallet', gift_card: 'Gift card' }[id]!
+      const button = wrapper.findAll('[data-payment-field="payments.0.method"] button').find((b) => b.text() === label)!
+      await button.trigger('click')
+      await wrapper.vm.$nextTick()
+    }
     expect(wrapper.find('[data-payment-field="payments.0.transaction_id"]').exists()).toBe(false)
     for (const value of ['card', 'bank_transfer', 'mobile_wallet']) {
-      method.vm.$emit('update:modelValue', value)
-      await wrapper.vm.$nextTick()
+      await pick(value)
+      expect(payment.method).toBe(value)
       expect(wrapper.find('[data-payment-field="payments.0.transaction_id"]').exists()).toBe(true)
     }
     payment.transaction_id = 'reference'
-    method.vm.$emit('update:modelValue', 'gift_card')
-    await wrapper.vm.$nextTick()
+    await pick('gift_card')
     expect(payment.transaction_id).toBeNull()
     expect(wrapper.find('[data-payment-field="payments.0.gift_card_code"]').exists()).toBe(true)
     payment.gift_card_code = 'gift'
-    method.vm.$emit('update:modelValue', 'cash')
-    await wrapper.vm.$nextTick()
+    await pick('cash')
     expect(payment.gift_card_code).toBeNull()
     expect(wrapper.find('[data-payment-field="payments.0.transaction_id"]').exists()).toBe(false)
     expect(wrapper.find('[data-payment-field="payments.0.gift_card_code"]').exists()).toBe(false)

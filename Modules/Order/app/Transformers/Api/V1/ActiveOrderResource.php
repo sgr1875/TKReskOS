@@ -20,6 +20,7 @@ class ActiveOrderResource extends JsonResource
             'id' => $this->id,
             'reference_no' => $this->reference_no,
             'order_number' => $this->order_number,
+            'seats' => $this->seats ? array_map('intval', explode(',', $this->seats)) : [],
             'customer_name' => $this->getCustomerName(),
             'type' => $this->type->toTrans(),
             'source' => $this->source?->toTrans(),

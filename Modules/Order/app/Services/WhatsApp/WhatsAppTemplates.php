@@ -62,6 +62,16 @@ class WhatsAppTemplates
             'hint' => 'Placeholder: {reference}',
             'body' => 'Your order {reference} has been cancelled. Reply "menu" to order again.',
         ],
+        'order_accepted' => [
+            'label' => 'Website order accepted by staff',
+            'hint' => 'Placeholder: {reference}',
+            'body' => 'Thank you. Your order {reference} is confirmed and is being prepared.',
+        ],
+        'payment_confirmed' => [
+            'label' => 'Website order payment confirmed',
+            'hint' => 'Placeholders: {reference} = order reference, {amount} = amount paid',
+            'body' => 'We have received your payment of {amount} for order {reference}. Thank you!',
+        ],
         'outlet_closed' => [
             'label' => 'Outlet closed (sent instead of taking an order)',
             'hint' => 'Placeholder: {hours}',

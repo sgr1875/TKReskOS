@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TKRestOS | Restaurant POS, Self-Order Kiosk and Back Office</title>
+<meta name="description" content="TKRestOS runs your restaurant: POS billing, a self-order kiosk, kitchen flow, UPI payments, loyalty vouchers, WhatsApp updates and reports, from one system.">
+<style>
+  :root {
+    --green-deep: #042A1A;
+    --green: #0B5D3B;
+    --green-2: #0f7a4d;
+    --saffron: #F4A300;
+    --saffron-hi: #FFC94D;
+    --ink: #eaf6ef;
+    --muted: #b7d3c4;
+    --glass: rgba(255,255,255,.07);
+    --glass-line: rgba(255,255,255,.16);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, rgba(244,163,0,.18), transparent 60%),
+      radial-gradient(900px 700px at 100% 20%, rgba(15,122,77,.45), transparent 60%),
+      linear-gradient(180deg, var(--green) 0%, var(--green-deep) 100%);
+    min-height: 100vh; line-height: 1.6;
+  }
+  a { color: inherit; }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 0 22px; }
+
+  nav.top {
+    position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    background: rgba(4,42,26,.72); border-bottom: 1px solid var(--glass-line);
+  }
+  nav.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { font-weight: 800; letter-spacing: .4px; font-size: 18px; text-decoration: none; }
+  .brand span { color: var(--saffron); }
+  nav.top ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  nav.top ul a { text-decoration: none; opacity: .85; }
+  nav.top ul a:hover, nav.top ul a:focus { color: var(--saffron-hi); opacity: 1; }
+
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 999px; font-weight: 700; text-decoration: none;
+    background: linear-gradient(180deg, var(--saffron-hi), var(--saffron)); color: #2a1a00;
+    border: 1px solid rgba(255,255,255,.35); box-shadow: 0 6px 18px rgba(244,163,0,.25);
+    transition: box-shadow .2s, transform .2s;
+  }
+  .btn:hover, .btn:focus-visible { box-shadow: 0 0 0 4px rgba(244,163,0,.35), 0 10px 26px rgba(244,163,0,.45); transform: translateY(-1px); outline: none; }
+  .btn.ghost { background: var(--glass); color: var(--ink); border: 1px solid var(--glass-line); box-shadow: none; }
+  .btn.ghost:hover, .btn.ghost:focus-visible { box-shadow: 0 0 0 4px rgba(244,163,0,.25); }
+
+  .hero { padding: 80px 0 60px; text-align: center; }
+  .eyebrow { display: inline-block; padding: 6px 14px; border-radius: 999px; font-size: 13px; letter-spacing: .6px; text-transform: uppercase;
+    background: var(--glass); border: 1px solid var(--glass-line); color: var(--saffron-hi); }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h1 {
+    font-size: clamp(34px, 5.4vw, 60px); margin: 18px 0 14px; font-weight: 800;
+    background: linear-gradient(180deg, #ffffff 0%, #FFE08A 45%, var(--saffron) 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .proof { margin-top: 36px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .proof span { padding: 6px 12px; border-radius: 999px; background: var(--glass); border: 1px solid var(--glass-line); }
+
+  section { padding: 64px 0; }
+  .section-title { text-align: center; margin-bottom: 36px; }
+  .section-title h2 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 800;
+    background: linear-gradient(180deg,#fff,#cfe9db); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .section-title p { color: var(--muted); max-width: 640px; margin: 10px auto 0; }
+
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .glass {
+    position: relative; padding: 24px; border-radius: 20px;
+    background: linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
+    border: 1px solid var(--glass-line); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 40px rgba(0,0,0,.25);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    transition: transform .25s, box-shadow .25s, border-color .25s;
+  }
+  .glass:hover { transform: translateY(-3px); border-color: rgba(255,201,77,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 1px rgba(255,201,77,.25), 0 18px 44px rgba(244,163,0,.18); }
+  .glass .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px;
+    background: linear-gradient(180deg, var(--saffron-hi), var(--saffron)); color: #2a1a00; margin-bottom: 14px; box-shadow: 0 6px 16px rgba(244,163,0,.35); }
+  .glass h3 { font-size: 19px; margin-bottom: 8px; }
+  .glass p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .split { display: grid; gap: 36px; align-items: center; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .split ul { padding: 0; list-style: none; margin: 18px 0 0; }
+  .split li { padding: 10px 0 10px 30px; position: relative; border-bottom: 1px dashed rgba(255,255,255,.15); color: var(--muted); }
+  .split li::before { content: "✓"; position: absolute; left: 0; color: var(--saffron-hi); font-weight: 800; }
+  .panel { padding: 26px; border-radius: 22px; background: linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.03));
+    border: 1px solid var(--glass-line); box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+  .panel .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 15px; }
+  .panel .row strong { color: var(--saffron-hi); }
+  .panel .total { font-size: 20px; font-weight: 800; border: 0; }
+
+  .steps { counter-reset: s; }
+  .step { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 18px; }
+  .step .n { flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #2a1a00;
+    background: radial-gradient(circle at 35% 30%, #FFF3C4, var(--saffron) 65%, #b87a00); box-shadow: 0 0 0 4px rgba(244,163,0,.2); }
+  .step h3 { font-size: 18px; margin: 4px 0; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .cta-band { text-align: center; padding: 56px 26px; border-radius: 26px; margin: 20px auto 0;
+    background: linear-gradient(160deg, rgba(244,163,0,.2), rgba(255,255,255,.04)); border: 1px solid rgba(255,201,77,.4);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 0 60px rgba(244,163,0,.18); }
+  .cta-band h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; }
+  .cta-band p { color: var(--muted); margin: 10px auto 24px; max-width: 580px; }
+
+  footer { padding: 34px 0 44px; text-align: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--glass-line); margin-top: 40px; }
+
+  @media (max-width: 760px) {
+    nav.top ul { display: none; }
+    .hero { padding-top: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .glass, .btn { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="#top">TKRest<span>OS</span></a>
+    <ul>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#kiosk">Self-order</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#outcomes">Why it pays off</a></li>
+    </ul>
+    <a class="btn ghost" href="/auth/login">Log in</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow">Restaurant &amp; café management</span>
+    <h1>Run billing, kitchen and customers from one place</h1>
+    <p class="lead">TKRestOS brings your POS, a self-order kiosk, menu, UPI payments, loyalty vouchers and WhatsApp updates into one system that works across every branch.</p>
+    <div class="cta">
+      <a class="btn" href="/auth/login">Open the dashboard</a>
+      <a class="btn ghost" href="#features">See what it does</a>
+    </div>
+    <div class="proof">
+      <span>POS billing</span>
+      <span>Self-order kiosk</span>
+      <span>UPI payments</span>
+      <span>Loyalty &amp; vouchers</span>
+      <span>WhatsApp updates</span>
+      <span>Multi-branch</span>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <div class="section-title">
+      <h2>Everything the front and back of house need</h2>
+      <p>Each part runs on the same menu, prices and sales data, so a change in one place shows everywhere.</p>
+    </div>
+    <div class="grid">
+      <article class="glass"><div class="ico">🧾</div><h3>POS billing</h3><p>Take dine-in and takeaway orders, apply discounts and vouchers, split payments, and print thermal receipts and invoices.</p></article>
+      <article class="glass"><div class="ico">🖥️</div><h3>Self-order kiosk</h3><p>Customers order and pay on a touch screen. Staff confirm the UPI reference, and the receipt prints on the spot.</p></article>
+      <article class="glass"><div class="ico">📋</div><h3>Menu &amp; products</h3><p>Categories, options, add-ons, time-based menus and per-branch pricing, with photos, managed from one catalogue.</p></article>
+      <article class="glass"><div class="ico">📦</div><h3>Inventory</h3><p>Track stock and purchases so the counts behind each dish stay current across branches.</p></article>
+      <article class="glass"><div class="ico">🎁</div><h3>Loyalty &amp; vouchers</h3><p>Reward repeat customers with award vouchers, surprise prizes and gift cards that apply automatically at checkout.</p></article>
+      <article class="glass"><div class="ico">💬</div><h3>WhatsApp updates</h3><p>Send order confirmations and offers through WhatsApp, so customers hear from you on the channel they already use.</p></article>
+      <article class="glass"><div class="ico">📊</div><h3>Reports</h3><p>Sales, items, payments and staff performance by branch and by day, ready to export.</p></article>
+      <article class="glass"><div class="ico">🍳</div><h3>Kitchen flow</h3><p>Send orders to the kitchen when they are placed and track preparation time for each ticket.</p></article>
+      <article class="glass"><div class="ico">🪑</div><h3>Tables &amp; reservations</h3><p>Seating plans for dine-in and bookings that show on the floor view.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="kiosk">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <span class="eyebrow">Self-order kiosk</span>
+        <h2 style="font-size:clamp(26px,3.4vw,38px);font-weight:800;margin:16px 0 8px">Let customers order at their own pace</h2>
+        <p style="color:var(--muted);margin:0">A touch-screen kiosk for your counter. Customers pick dine-in or takeaway, build their order, and pay with UPI. Staff confirm each payment before the order goes to the kitchen.</p>
+        <ul>
+          <li>Live price and packing charges before payment</li>
+          <li>Automatic frequent-customer award and surprise wheel on larger bills</li>
+          <li>Printed receipt with every discount shown</li>
+          <li>Staff PIN to open, close and manage the kiosk</li>
+        </ul>
+      </div>
+      <div class="panel" aria-label="Example bill">
+        <div class="row"><span>Masala Dosa × 2</span><strong>₹180.00</strong></div>
+        <div class="row"><span>Filter Coffee × 2</span><strong>₹80.00</strong></div>
+        <div class="row"><span>Packing charges</span><strong>₹20.00</strong></div>
+        <div class="row"><span>Surprise wheel: 20% off</span><strong>−₹52.00</strong></div>
+        <div class="row"><span>GST (5% on items after discount)</span><strong>₹10.40</strong></div>
+        <div class="row total"><span>Amount to pay</span><span>₹238.40</span></div>
+        <p style="font-size:12px;color:var(--muted);margin:12px 0 0">Example figures for illustration.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-title">
+      <h2>Up and running in four steps</h2>
+      <p>Your team keeps working while the setup happens.</p>
+    </div>
+    <div class="split">
+      <div class="steps">
+        <div class="step"><div class="n">1</div><div><h3>Load your menu</h3><p>Add categories, products, options and prices for each branch.</p></div></div>
+        <div class="step"><div class="n">2</div><div><h3>Set up users and roles</h3><p>Create logins for cashiers, kitchen staff and managers, each with its own access.</p></div></div>
+        <div class="step"><div class="n">3</div><div><h3>Connect payments and WhatsApp</h3><p>Add your UPI ID and link your WhatsApp number for customer messages.</p></div></div>
+        <div class="step"><div class="n">4</div><div><h3>Take your first order</h3><p>Bill at the counter or open the kiosk, and watch sales appear in the reports.</p></div></div>
+      </div>
+      <div class="glass">
+        <h3>Built for more than one outlet</h3>
+        <p>Each branch has its own menu pricing, staff, registers and sales, while the owner sees the totals across all of them.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="outcomes">
+  <div class="wrap">
+    <div class="section-title">
+      <h2>Why it pays off</h2>
+      <p>Less time on repeat tasks, fewer billing errors, and customers who come back.</p>
+    </div>
+    <div class="grid">
+      <article class="glass"><h3>Fewer billing mistakes</h3><p>Prices, taxes and discounts come from one menu, so the receipt matches what the kitchen and the till show.</p></article>
+      <article class="glass"><h3>Faster counter service</h3><p>Customers order on the kiosk while staff focus on the kitchen and handovers.</p></article>
+      <article class="glass"><h3>Customers who return</h3><p>Automatic awards for regulars and clear offers on the receipt keep people coming back.</p></article>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta-band">
+      <h2>Ready to run your outlet from one system?</h2>
+      <p>Log in to your TKRestOS dashboard, or ask us to set up your menu and branches.</p>
+      <div class="cta">
+        <a class="btn" href="/auth/login">Log in to TKRestOS</a>
+        <a class="btn ghost" href="#features">Back to features</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">TKRestOS · Restaurant POS, kiosk and back office</div>
+</footer>
+
+</body>
+</html>

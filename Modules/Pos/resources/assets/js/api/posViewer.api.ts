@@ -1,4 +1,5 @@
 import { http } from '@/modules/core/api/http.ts'
+import { cachedGet } from '@/modules/pos/services/viewerCache.ts'
 
 interface PosProductFilters {
   search?: string
@@ -15,7 +16,7 @@ interface PosCustomerFilters {
 }
 
 export function getConfiguration(branchId?: number) {
-  return http.get(`/v1/pos/viewer/configuration`, { params: { branch_id: branchId } })
+  return cachedGet(`/v1/pos/viewer/configuration`, { branch_id: branchId })
 }
 
 export function getMenuItems(menuId: number) {
@@ -23,17 +24,13 @@ export function getMenuItems(menuId: number) {
 }
 
 export function getMenuCategories(menuId: number) {
-  return http.get(`/v1/pos/viewer/menu-items/${menuId}/categories`)
+  return cachedGet(`/v1/pos/viewer/menu-items/${menuId}/categories`)
 }
 
 export function getProducts(menuId: number, filters: PosProductFilters = {}) {
-  return http.get(`/v1/pos/viewer/menu-items/${menuId}/products`, {
-    params: filters,
-  })
+  return cachedGet(`/v1/pos/viewer/menu-items/${menuId}/products`, { ...filters })
 }
 
 export function getCustomers(filters: PosCustomerFilters = {}) {
-  return http.get(`/v1/pos/viewer/customers`, {
-    params: filters,
-  })
+  return cachedGet(`/v1/pos/viewer/customers`, { ...filters })
 }

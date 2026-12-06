@@ -50,3 +50,11 @@ Source of truth for the mirror: `Modules/Order/app/Pricing/Pricing.php`, `Pricin
 ## Not yet tested
 
 Nothing in phase 1 is implemented or tested yet.
+
+## Verification status (pricing mirror)
+
+- Shared fixture: Modules/Pos/resources/assets/js/services/offlinePricing.fixture.json, 10 cases: plain, exclusive and inclusive product tax, global inclusive and compound tax, order-type filter, percent and fixed options, takeaway packing with flat charge, packing switch off, fractional prices.
+- JS mirror: offlinePricing.parity.test.ts, 10/10 passing; offlinePricing.test.ts, 9/9 passing.
+- PHP real engine: Modules/Order/tests/Feature/OfflinePricingParityTest.php runs each case through CheckoutPricing::calculate (the checkout entry point, which adds takeaway packing). Passing with 50 assertions in a scratch copy with phpunit.
+- Totals are compared unrounded. The stored order total on create is the unrounded pricing total, so rounding to paise is still an open question for the screen and the DB column.
+- Not yet covered: multiple options on one line, required-option rules, a product with several categories, and any discount or loyalty path (out of phase 1 scope).

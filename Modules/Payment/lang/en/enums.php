@@ -4,6 +4,7 @@ return [
     'payment_methods' => [
         'cash' => 'Cash',
         'card' => 'Card',
+        'upi' => 'UPI',
         'bank_transfer' => 'Bank Transfer',
         'mobile_wallet' => 'Mobile Wallet',
         'gift_card' => 'Gift Card',

@@ -95,6 +95,12 @@ class PrinterService implements PrinterServiceInterface
         return [
             'branches' => Branch::list(true),
             'paper_sizes' => PrinterPaperSize::toArrayTrans(),
+            // Invoice templates a receipt printer can use. The form filters them by the printer's paper size.
+            'invoice_templates' => \Modules\Invoice\Models\InvoiceTemplate::query()
+                ->orderBy('paper_size')->orderBy('name')
+                ->get(['id', 'name', 'paper_size'])
+                ->map(fn ($t) => ['id' => $t->id, 'name' => $t->name, 'paper_size' => $t->paper_size])
+                ->values(),
         ];
     }
 

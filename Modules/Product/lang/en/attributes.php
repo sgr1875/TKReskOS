@@ -8,6 +8,8 @@ return [
         'taxes.*' => 'Tax',
         'price' => 'Price',
         'prep_time_minutes' => 'Preparation time (minutes)',
+        'is_for_sale' => 'For sale',
+        'internal_kind' => 'Kitchen item type',
         'special_price' => 'Special Price',
         'special_price_type' => 'Special Price Type',
         'special_price_start' => 'Special Price Start',

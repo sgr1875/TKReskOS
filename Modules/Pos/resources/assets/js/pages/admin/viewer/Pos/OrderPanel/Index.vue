@@ -156,6 +156,8 @@ async function placeOrder(
       menu_id: props.form.menuId,
       branch_id: props.form.branchId,
       guest_count: props.form.meta.guestCount,
+      // Left out of the request when nothing is picked, so editing an order keeps its chairs.
+      seats: props.form.meta.seats?.length ? props.form.meta.seats : undefined,
       register_id: props.form.registerId,
       waiter_id: data.value.orderType?.id === 'delivery' ? null : props.form.waiter?.id,
       session_id: props.form.sessionId,

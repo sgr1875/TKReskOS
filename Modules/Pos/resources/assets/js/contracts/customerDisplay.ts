@@ -5,6 +5,12 @@ export interface CustomerDisplayCart extends Pick<
   'quantity' | 'subTotal' | 'orderType' | 'taxes' | 'charges' | 'discount' | 'total'
 > {
   orderReference?: string | null
+  // UPI payee for the QR on the display. Absent or null when no UPI ID is configured.
+  upi?: { id: string; payee_name: string } | null
+  // The payment the cashier has selected on the POS. The QR shows only when this is UPI.
+  payment?: { method: string; amount: number } | null
+  // Looping idle video URL for the display when no order is open. Absent or null when none is set.
+  video?: string | null
   items: Array<
     Omit<CartItem, 'actions' | 'item' | 'loyaltyGift' | 'orderProduct'> & {
       item: { name: string; thumbnail?: string | null }

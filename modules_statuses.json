@@ -37,7 +37,7 @@
     "Hr": false,
     "GiftCard": true,
     "Tool": true,
-    "Delivery": false,
+    "Delivery": true,
     "Service": true,
     "Notification": true,
     "Reservation": true,

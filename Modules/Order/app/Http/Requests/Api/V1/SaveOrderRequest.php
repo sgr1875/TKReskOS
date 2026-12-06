@@ -55,6 +55,7 @@ class SaveOrderRequest extends Request
             'refund_payment_method' => ['nullable', Rule::in(RefundPaymentMethod::values())],
             'gift_card_code' => ['required_if:refund_payment_method,gift_card', 'nullable', 'string', 'max:255'],
             'notes' => 'nullable|string|max:1000', 'guest_count' => 'nullable|integer|min:1',
+            'seats' => 'nullable|array|max:50', 'seats.*' => 'integer|min:1|max:200',
             'car_plate' => 'nullable|string|max:200', 'car_description' => 'nullable|string|max:200',
             'scheduled_at' => 'nullable|date_format:Y-m-d H:i:s',
         ];

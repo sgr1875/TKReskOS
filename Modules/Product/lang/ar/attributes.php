@@ -8,6 +8,8 @@ return [
         'taxes.*' => 'الضريبة',
         'price' => 'السعر',
         'prep_time_minutes' => 'وقت التحضير (بالدقائق)',
+        'is_for_sale' => 'للبيع',
+        'internal_kind' => 'نوع صنف المطبخ',
         'special_price' => 'السعر الخاص',
         'special_price_type' => 'نوع السعر الخاص',
         'special_price_start' => 'بداية السعر الخاص',

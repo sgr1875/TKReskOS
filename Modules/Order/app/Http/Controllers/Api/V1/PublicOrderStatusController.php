@@ -20,7 +20,7 @@ class PublicOrderStatusController extends Controller
             ->leftJoin('branches as b', 'b.id', '=', 'o.branch_id')
             ->where('o.status_token', $token)
             ->first([
-                'o.id', 'o.reference_no', 'o.type', 'o.status', 'o.payment_status',
+                'o.id', 'o.reference_no', 'o.type', 'o.status', 'o.payment_status', 'o.source',
                 'o.created_at', 'o.updated_at', 'o.picked_at', 'b.name as branch_name',
             ]);
 
@@ -28,7 +28,7 @@ class PublicOrderStatusController extends Controller
             return response()->json(['message' => 'Order not found.'], 404);
         }
 
-        if (OrderStatusLinkService::isExpired((string) $order->status, $order->picked_at, $order->updated_at)) {
+        if (OrderStatusLinkService::isExpired((string) $order->status, $order->picked_at, $order->updated_at, $order->source)) {
             return response()->json(['message' => 'This order link has expired.'], 410);
         }
 

@@ -1,7 +1,8 @@
 <script lang="ts" setup>
 import type { AxiosError } from 'axios'
 import type { useQintrix } from '@/modules/printer/composables/qintrix.ts'
-import { computed, nextTick, onBeforeMount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
+import { setDisplayPayment } from '@/modules/pos/composables/posDisplayPayment.ts'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'vue-toastification'
 import { useDisplay, useTheme } from 'vuetify'
@@ -180,13 +181,10 @@ watch([() => form.state.customer_given_amount, totalCashPayment], ([given, cash]
       : '0'
 })
 
-// Cash received defaults to the bill value. It follows the cash payment amount until the cashier types
-// a different amount, so change is calculated against the bill rather than an empty field.
-watch(totalCashPayment, (cash, previousCash) => {
-  const current = form.state.customer_given_amount
-  const untouched = current === '' || Number(current) === Number(previousCash)
-  if (cash > 0 && untouched) {
-    form.state.customer_given_amount = cash.toFixed(meta.value.order?.precision ?? 3)
+// Cash received starts at zero. The cashier types what the customer hands over, and change is worked out from it.
+watch(totalCashPayment, (cash) => {
+  if (cash > 0 && form.state.customer_given_amount === '') {
+    form.state.customer_given_amount = (0).toFixed(meta.value.order?.precision ?? 2)
   }
 })
 
@@ -212,6 +210,18 @@ watch(
   { deep: true },
 )
 
+watch(
+  [() => form.state.payments, dialogModel, () => meta.value.order?.due_amount?.amount],
+  () => {
+    // Selecting UPI in the payment dialog shows the QR on the customer display for the order's total amount due.
+    const upi = dialogModel.value ? (form.state.payments ?? []).find((p: Record<string, any>) => p.method === 'upi') : null
+    const due = Number(meta.value.order?.due_amount?.amount ?? 0)
+    setDisplayPayment(upi && due > 0 ? 'upi' : null, due)
+  },
+  { deep: true, immediate: true },
+)
+onBeforeUnmount(() => setDisplayPayment(null, null))
+
 function addPayment(defaultAmount: number | null = null) {
   const unusedMethod = meta.value.paymentMethods.find(
     (method) => !form.state.payments.some((payment) => payment.method === method.id),
@@ -233,17 +243,24 @@ function resolveActiveInputPath() {
     }
     if (paymentAmountPathMatch) {
       const index = Number(paymentAmountPathMatch[1])
-      if (form.state.payments[index]) {
+      const payment = form.state.payments[index]
+      // A cash payment's amount is the bill share. What the customer hands over (keypad, quick pay,
+      // calculator) goes to "cash received", which is what drives the change.
+      if (payment && !(hasCashPayment.value && payment.method === 'cash')) {
         return activeInputPath.value
       }
     }
+  }
+
+  if (hasCashPayment.value) {
+    return 'customer_given_amount'
   }
 
   if (form.state.payments.length > 0) {
     return 'payments.0.amount'
   }
 
-  return hasCashPayment.value ? 'customer_given_amount' : null
+  return null
 }
 
 function getValueByPath(path: string): string {

@@ -16,6 +16,18 @@ export interface KitchenSettings {
   kitchen_order_updated_sound: string | null
   kitchen_sound_volume: number | null
   kitchen_clear_after_close_minutes: number | null
+  swiggy_prep_minutes: number | null
+  zomato_prep_minutes: number | null
+  whatsapp_prep_minutes: number | null
+  online_prep_minutes: number | null
+  swiggy_prep_enabled: boolean
+  zomato_prep_enabled: boolean
+  whatsapp_prep_enabled: boolean
+  online_prep_enabled: boolean
+  website_service_enabled: boolean
+  swiggy_service_enabled: boolean
+  zomato_service_enabled: boolean
+  whatsapp_service_enabled: boolean
 }
 
 export interface KitchenSettingsMeta {
@@ -41,6 +53,8 @@ export type UpiSettings = {
 export type PosSettings = {
   service_charge_enabled: boolean
   takeaway_packing_flat: number
+  pos_invoice_template_id?: number | null
+  customer_display_video?: number | null
   packing_enabled: boolean
   pos_sound_enabled: boolean
   pos_sound_volume: number
@@ -49,6 +63,8 @@ export type PosSettings = {
 
 export interface PosSettingsMeta {
   sounds: Array<{ id: PosSound; name: string }>
+  invoice_templates: Array<{ id: number; name: string; paper_size: string }>
+  customer_display_video?: Record<string, any> | null
 }
 
 export interface PosSettingsResponse {

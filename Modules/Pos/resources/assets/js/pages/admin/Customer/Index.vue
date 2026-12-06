@@ -28,6 +28,40 @@ const {
   locale: locale.value,
 }))
 const fullscreenError = ref(false)
+// Same QR as the website checkout: the qrcode-generator vendor script and a upi:// link for the amount due.
+const qrLibReady = ref(!!(window as any).qrcode)
+if (!qrLibReady.value) {
+  const script = document.createElement('script')
+  script.src = '/vendor/qrcode-generator/qrcode.js'
+  script.onload = () => (qrLibReady.value = true)
+  document.head.appendChild(script)
+}
+const upiQr = computed(() => {
+  const upi = cart.value?.upi
+  // Only while the cashier has UPI selected; the QR is for that payment's amount.
+  const payment = cart.value?.payment
+  const amount = Number(payment?.method === 'upi' ? payment.amount : 0)
+  if (!qrLibReady.value || !upi?.id || !(amount > 0)) return ''
+  const link = 'upi://pay?' + [
+    'pa=' + encodeURIComponent(upi.id),
+    'pn=' + encodeURIComponent(upi.payee_name),
+    'am=' + amount.toFixed(2),
+    'cu=INR',
+    'tn=' + encodeURIComponent(cart.value?.orderReference || 'Order'),
+  ].join('&')
+  const qr = (window as any).qrcode(0, 'M')
+  qr.addData(link)
+  qr.make()
+  return qr.createDataURL(5, 8)
+})
+const payAmountLabel = computed(() => {
+  const payment = cart.value?.payment
+  const total = cart.value?.total
+  if (!payment || payment.method !== 'upi') return ''
+  // Same currency format the display uses for the order total, when the amount is the total.
+  if (total && Number(payment.amount) === Number(total.amount)) return total.formatted
+  return `₹${Number(payment.amount ?? 0).toFixed(2)}`
+})
 const failedImages = ref<Record<string, string>>({})
 const summaryLines = ref<HTMLElement | null>(null)
 const summaryHasMore = ref(false)
@@ -64,6 +98,8 @@ watch(cart, (snapshot) => {
 const { isFullscreen, isSupported, toggle } = useFullscreen()
 const taxes = computed(() => summarizeCartTaxes(cart.value))
 const hasItems = computed(() => !!cart.value?.items.length)
+// Idle screen: a looping product video when the display is connected, no order is open, and a video is set.
+const showIdleVideo = computed(() => !!cart.value?.video && !hasItems.value && connection.value === 'connected')
 const itemCountLabel = computed(() => label('item_count', { count: cart.value?.quantity ?? 0 }))
 const isStale = computed(() => ['offline', 'reconnecting'].includes(connection.value))
 const lastUpdateLabel = computed(() =>
@@ -190,7 +226,48 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
+    <section
+      v-if="upiQr"
+      class="display-pay"
+      aria-label="Pay by UPI"
+    >
+      <div class="pay-card">
+        <p class="pay-kicker">Pay by UPI</p>
+        <p class="pay-amount">
+          <bdi>{{ payAmountLabel }}</bdi>
+        </p>
+        <img
+          :src="upiQr"
+          alt="UPI QR code for the amount due"
+        />
+        <p class="pay-hint">Scan with any UPI app</p>
+        <p
+          v-if="cart?.upi?.payee_name"
+          class="pay-payee"
+        >
+          {{ cart.upi.payee_name }}
+        </p>
+      </div>
+    </section>
+
+    <section
+      v-else-if="showIdleVideo"
+      class="display-idle"
+      aria-label="Product video"
+    >
+      <video
+        :src="cart?.video ?? undefined"
+        class="idle-video"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="auto"
+      />
+    </section>
+
     <div
+      v-else
       class="display-workspace"
       :class="{ 'display-workspace-empty': !hasItems }"
     >

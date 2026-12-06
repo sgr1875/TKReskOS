@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { onBeforeMount, ref } from 'vue'
+import { computed, onBeforeMount, ref } from 'vue'
 import { type RouteLocationRaw, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePrinter } from '@/modules/printer/composables/printer.ts'
@@ -30,7 +30,13 @@ const form = useForm({
 const meta = ref({
   branches: [],
   paperSizes: [],
+  invoiceTemplates: [] as { id: number; name: string; paper_size: string }[],
 })
+
+// Only templates whose paper size matches the printer's paper size can be used on it.
+const invoiceTemplateOptions = computed(() =>
+  meta.value.invoiceTemplates.filter((tpl) => tpl.paper_size === form.state.options.paper_size),
+)
 
 const submit = async () => {
   if (
@@ -52,6 +58,7 @@ const loadFormData = async (branchId?: number) => {
     const response = (await getFormMeta(branchId)).data.body
     meta.value.branches = response.branches
     meta.value.paperSizes = response.paper_sizes
+    meta.value.invoiceTemplates = response.invoice_templates ?? []
   } catch {
     /* Empty */
   }
@@ -151,6 +158,20 @@ const loadFormData = async (branchId?: number) => {
                   item-value="id"
                   :items="meta.paperSizes"
                   :label="t('printer::attributes.printers.options.paper_size')"
+                />
+              </VCol>
+              <VCol cols="12">
+                <VSelect
+                  v-model="form.state.options.invoice_template_id"
+                  clearable
+                  :error="!!form.errors.value?.['options.invoice_template_id']"
+                  :error-messages="form.errors.value?.['options.invoice_template_id']"
+                  item-title="name"
+                  item-value="id"
+                  :items="invoiceTemplateOptions"
+                  :label="t('printer::attributes.printers.options.invoice_template_id')"
+                  :hint="t('printer::attributes.printers.options.invoice_template_hint')"
+                  persistent-hint
                 />
               </VCol>
             </VRow>

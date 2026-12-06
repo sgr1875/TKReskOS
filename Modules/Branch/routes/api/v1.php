@@ -1,6 +1,15 @@
 <?php
 
 use Modules\Branch\Http\Controllers\Api\V1\BranchController;
+use Modules\Branch\Http\Controllers\Api\V1\BranchGeocodeController;
+use Modules\Branch\Http\Controllers\Api\V1\BranchPincodeController;
+
+Route::get('branches/geocode', [BranchGeocodeController::class, 'show'])
+    ->middleware('permission:admin.branches.create|admin.branches.edit');
+
+Route::get('branches/pincode/{pincode}', [BranchPincodeController::class, 'show'])
+    ->where('pincode', '[0-9]{6}')
+    ->middleware('permission:admin.branches.create|admin.branches.edit');
 
 Route::controller(BranchController::class)
     ->prefix('branches')

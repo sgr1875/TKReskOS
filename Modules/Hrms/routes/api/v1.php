@@ -8,6 +8,7 @@ use Modules\Hrms\Http\Controllers\Api\V1\WorkforceController;
 
 Route::controller(WorkforceController::class)->prefix('hrms')->group(function () {
     Route::get('dashboard', 'dashboard')->middleware('can:admin.hrms_employees.index');
+    Route::get('dashboard/insights', 'insights')->middleware('can:admin.hrms_employees.index');
     Route::get('ifsc/{code}', 'ifscLookup')->middleware('can:admin.hrms_employees.index');
     Route::get('employees/form-meta', 'employeeFormMeta')->middleware('can:admin.hrms_employees.index');
     Route::get('employees/{id}/profile', 'employeeProfile')->whereNumber('id')->middleware('can:admin.hrms_employees.show');

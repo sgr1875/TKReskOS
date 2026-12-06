@@ -273,6 +273,38 @@ class WhatsAppService
     }
 
     /**
+     * Whether the number has a WhatsApp account, checked by Evolution. Returns null when the check is not
+     * available (provider not Evolution, not enabled, bad number, or the request fails), so the caller can
+     * show nothing rather than a wrong answer.
+     */
+    public function isOnWhatsApp(string $number): ?bool
+    {
+        if (! $this->enabled() || $this->provider() !== WhatsAppProvider::Evolution) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $number) ?? '';
+        if (strlen($digits) === 10) {
+            $digits = '91'.$digits;
+        }
+        if (strlen($digits) < 8 || strlen($digits) > 15) {
+            return null;
+        }
+
+        try {
+            $response = $this->evolutionClient()->post(
+                $this->evolutionUrl('chat/whatsappNumbers/'.$this->evolutionInstance()),
+                ['numbers' => [$digits]],
+            );
+            $row = $response->successful() ? ($response->json()[0] ?? null) : null;
+
+            return is_array($row) && array_key_exists('exists', $row) ? (bool) $row['exists'] : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
      * Display name WhatsApp shows for a number (Evolution only). Returns null when unknown or on any error,
      * so callers can fall back to the number.
      */

@@ -532,6 +532,23 @@ class OrderService implements OrderServiceInterface
                 : PrinterPaperSize::Paper80mm)
             : PrinterPaperSize::Paper80mm;
 
+        // A receipt printer with an invoice template prints the invoice with that template (PDF output).
+        $templateId = $printer?->options['invoice_template_id'] ?? setting('pos_invoice_template_id');
+        if ($type === PrintContentType::Invoice && $contentType === 'pdf' && $templateId) {
+            $invoice = $order->getInvoice();
+            $template = \Modules\Invoice\Models\InvoiceTemplate::query()->find($templateId);
+            if ($invoice && $template) {
+                return [
+                    'content' => base64_encode(app(\Modules\Invoice\Services\InvoicePDF\InvoicePDFServiceInterface::class)
+                        ->renderWithTemplateFor($invoice, $template)),
+                    'printer' => [
+                        'qintrix_id' => $printer->options['qintrix_id'],
+                        'paper_size' => $template->paper_size,
+                    ],
+                ];
+            }
+        }
+
         return [
             'content' => match ($contentType) {
                 'image' => app(PrintRenderServiceInterface::class)

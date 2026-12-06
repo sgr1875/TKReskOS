@@ -4,6 +4,7 @@ return [
     'payment_methods' => [
         'cash' => 'نقداً',
         'card' => 'بطاقة',
+        'upi' => 'UPI',
         'bank_transfer' => 'تحويل بنكي',
         'mobile_wallet' => 'محفظة إلكترونية',
         'gift_card' => 'بطاقة هدية',

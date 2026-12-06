@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { PosSoundAction } from '@/modules/pos/enums/posSound'
 import BtnProductVoid from '@/modules/pos/pages/admin/viewer/Pos/OrderPanel/CartItems/BtnProductVoid.vue'
 import ProductDialog from '@/modules/pos/pages/admin/viewer/Pos/MenuPanel/Products/Dialogs/ProductDialog.vue'
-import ProductThumbnail from '@/modules/pos/pages/admin/viewer/Pos/MenuPanel/Products/ProductThumbnail.vue'
 
 const props = defineProps<{
   cartItem: CartItem
@@ -173,10 +172,6 @@ async function deleteAction(id: string) {
         {{ message }}
       </p>
       <div class="cart-item-content">
-        <ProductThumbnail
-          :src="(cartItem.item as { thumbnail?: string }).thumbnail"
-          class="pos-cart-thumbnail"
-        />
         <div class="pos-cart-copy">
           <span class="cart-item-name ga-1">
             <VIcon

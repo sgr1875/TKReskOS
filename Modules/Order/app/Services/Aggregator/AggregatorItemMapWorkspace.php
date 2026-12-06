@@ -20,6 +20,7 @@ class AggregatorItemMapWorkspace
     public static function workspace(): array
     {
         $products = Product::query()
+            ->forSale()
             ->where('is_active', 1)
             ->orderBy('name')
             ->get(['id', 'menu_id', 'name', 'price', 'swiggy_price', 'zomato_price']);

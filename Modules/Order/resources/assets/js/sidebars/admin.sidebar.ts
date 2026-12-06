@@ -5,6 +5,7 @@ export const adminSidebar: SidebarList = {
   items: [
     {
       key: 'admin.aggregators.events',
+      exact: true,
       label: 'Orders and events',
       to: { name: 'admin.aggregators.events' },
       icon: 'tabler-moped',
@@ -14,6 +15,7 @@ export const adminSidebar: SidebarList = {
     },
     {
       key: 'admin.aggregators.items',
+      exact: true,
       label: 'Item map',
       to: { name: 'admin.aggregators.items' },
       icon: 'tabler-link',
@@ -22,7 +24,18 @@ export const adminSidebar: SidebarList = {
       sort: 2,
     },
     {
+      key: 'admin.aggregators.website',
+      exact: true,
+      label: 'Website orders',
+      to: { name: 'admin.aggregators.website' },
+      icon: 'tabler-world',
+      workspace: 'aggregators',
+      permission: 'admin.orders.index',
+      sort: 3,
+    },
+    {
       key: 'admin.aggregators.whatsapp',
+      exact: true,
       label: 'WhatsApp orders',
       to: { name: 'admin.aggregators.whatsapp' },
       icon: 'tabler-clipboard-check',
@@ -32,6 +45,7 @@ export const adminSidebar: SidebarList = {
     },
     {
       key: 'admin.aggregators.whatsapp-messages',
+      exact: true,
       label: 'WhatsApp bot messages',
       to: { name: 'admin.aggregators.whatsapp-messages' },
       icon: 'tabler-message-cog',

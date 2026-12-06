@@ -41,6 +41,11 @@ return [
     ],
 
     'form' => [
+        'internal_kind' => [
+            'semi_finished' => 'Semi-finished (e.g. idli batter)',
+            'finished' => 'Finished, not sold (e.g. sambar)',
+        ],
+        'not_for_sale_help' => 'Turn off "For sale" for kitchen-only items. They stay out of POS, kiosk, table QR, WhatsApp, aggregators and checkout, but remain available for recipes and stock.',
         'cards' => [
             'general_information' => 'General Information',
             'pricing' => 'Pricing',

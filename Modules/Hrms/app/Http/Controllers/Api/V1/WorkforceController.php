@@ -9,6 +9,7 @@ use Illuminate\Routing\Controller;
 use Modules\Hrms\Services\BranchScope;
 use Illuminate\Support\Facades\DB;
 use Modules\Hrms\Services\HrmsService;
+use Modules\Hrms\Services\WorkforceInsightsService;
 use Modules\Support\ApiResponse;
 
 /** Employees, shifts, roster, attendance and leave. Business rules are in HrmsService. */
@@ -19,6 +20,21 @@ class WorkforceController extends Controller
     public function dashboard(): JsonResponse
     {
         return ApiResponse::success($this->hr->dashboard($this->company()));
+    }
+
+    /** Attendance and leave insights for the dashboard. Defaults: date today, trend over the last seven days. */
+    public function insights(Request $request, WorkforceInsightsService $insights): JsonResponse
+    {
+        $d = $request->validate([
+            'date' => 'nullable|date',
+            'from' => 'nullable|date',
+            'to' => 'nullable|date|after_or_equal:from',
+        ]);
+        $date = $d['date'] ?? now()->toDateString();
+        $to = $d['to'] ?? $date;
+        $from = $d['from'] ?? \Carbon\CarbonImmutable::parse($to)->subDays(6)->toDateString();
+
+        return ApiResponse::success($insights->insights($this->company(), $date, $from, $to));
     }
 
     public function employees(): JsonResponse

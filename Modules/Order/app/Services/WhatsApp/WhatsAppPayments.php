@@ -4,6 +4,8 @@ namespace Modules\Order\Services\WhatsApp;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Modules\Order\Enums\OrderPaymentStatus;
+use Modules\Order\Enums\OrderStatus;
 use Modules\Order\Services\Order\OrderServiceInterface;
 use Throwable;
 
@@ -91,12 +93,20 @@ class WhatsAppPayments
             return ['status' => self::PAID, 'sent_to_kitchen' => false];
         }
 
+        // A cancelled order can never be paid: cancelling sets both the order and the payment to cancelled.
+        $current = DB::table('orders')->where('id', $orderId)->value('status');
+        if ($payment->status === 'cancelled' || $current === OrderStatus::Cancelled->value) {
+            return ['status' => 'cancelled', 'sent_to_kitchen' => false];
+        }
+
         DB::table('wa_payments')->where('id', $payment->id)->update([
             'status' => self::PAID,
             'paid_at' => now(),
             'confirmed_by' => $userId,
             'updated_at' => now(),
         ]);
+
+        DB::table('orders')->where('id', $orderId)->update(['payment_status' => OrderPaymentStatus::Paid->value]);
 
         $sent = false;
         $order = DB::table('orders')->where('id', $orderId)->first(['status']);

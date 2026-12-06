@@ -56,7 +56,14 @@ class PublicWebsiteMenuController extends Controller
             ->map(fn ($c) => ['slug' => $c->slug, 'name' => $c->name, 'count' => $cuisineCounts[$c->slug] ?? 0])
             ->values()->all();
 
-        $out = array_map(function (array $item) use ($categories, $cuisineRows) {
+        // Packing, as CheckoutPricing charges it: a per-bill flat amount (takeaway_packing_flat, applied to every
+        // website order because website delivery orders are stored as takeaway) plus each product's packing_charge x qty.
+        // Exposed so the storefront shows the same total the payment step will charge.
+        $packingOn = filter_var(setting('packing_enabled', true), FILTER_VALIDATE_BOOLEAN);
+        $packingFlat = $packingOn ? round((float) setting('takeaway_packing_flat', 0), 2) : 0.0;
+        $packingByProduct = $ids === [] ? collect() : DB::table('products')->whereIn('id', $ids)->pluck('packing_charge', 'id');
+
+        $out = array_map(function (array $item) use ($categories, $cuisineRows, $packingOn, $packingByProduct) {
             $id = (int) $item['product_id'];
             $thumb = storage_path('app/public/kiosk-thumbs/'.$id.'.webp');
             $image = is_file($thumb) ? url('storage/kiosk-thumbs/'.$id.'.webp') : null;
@@ -75,6 +82,7 @@ class PublicWebsiteMenuController extends Controller
                     ->values()
                     ->all(),
                 'image' => $image,
+                'packing_charge' => $packingOn ? round((float) ($packingByProduct[$id] ?? 0), 2) : 0.0,
             ];
         }, $items);
 
@@ -84,6 +92,7 @@ class PublicWebsiteMenuController extends Controller
             'closed_message' => $open ? null : OnlineChannelAvailability::CLOSED_MESSAGE,
             'min_order' => (float) $settings->min_order,
             'cod_enabled' => (bool) $settings->cod_enabled,
+            'packing_flat' => $packingFlat,
             'cuisines' => $cuisineList,
             'items' => $out,
         ]);

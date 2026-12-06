@@ -71,3 +71,6 @@ export const accessUsers = () => http.get('/v1/hrms/access/users')
 export const saveAccess = (userId: number, branchIds: number[]) => http.put(`/v1/hrms/access/users/${userId}`, { branch_ids: branchIds })
 
 export const ifscLookup = (code: string) => http.get(`/v1/hrms/ifsc/${encodeURIComponent(code)}`)
+
+export const workforceInsights = (params: { date?: string; from?: string; to?: string }) =>
+  http.get('/v1/hrms/dashboard/insights', { params })

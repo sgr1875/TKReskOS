@@ -52,7 +52,7 @@ final class CheckoutPricing
             $path = "items.$index";
             /** @var Product $product */
             $product = $products->get($line['product_id']);
-            if (! $product || ($public && $product->menu_id !== (int) $data['menu_id'])) {
+            if (! $product || ! $product->is_for_sale || ($public && $product->menu_id !== (int) $data['menu_id'])) {
                 $this->invalid("$path.product_id");
             }
             $productWindows = $windows[$product->id] ?? [];

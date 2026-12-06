@@ -43,6 +43,7 @@ class WhatsAppOrderController extends Controller
         // A user with no branch (the owner account) sees every branch; a branch can also be passed explicitly.
         $branchId = (int) (Auth::user()?->branch_id ?: $request->integer('branch_id'));
 
+        // WhatsApp orders only. Website orders have their own list (WebsiteOrderController).
         $query = DB::table('orders')->where('source', 'whatsapp');
         if ($branchId > 0) {
             $tz = (string) (DB::table('branches')->where('id', $branchId)->value('timezone') ?: 'UTC');
@@ -80,6 +81,9 @@ class WhatsAppOrderController extends Controller
         $result = WhatsAppPayments::confirm($orderId, Auth::id());
         if ($result['status'] === 'not_found') {
             return ApiResponse::errors(['order' => ['not a WhatsApp order']], 'No WhatsApp payment for this order.', 404);
+        }
+        if ($result['status'] === 'cancelled') {
+            return ApiResponse::errors(['order' => ['cancelled']], 'This order was cancelled, so its payment cannot be confirmed.', 422);
         }
 
         $message = $result['sent_to_kitchen']

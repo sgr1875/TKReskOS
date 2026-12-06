@@ -1,0 +1,94 @@
+{
+  "_about": "Shared pricing cases for the offline POS mirror. Run by Modules/Pos/resources/assets/js/services/offlinePricing.parity.test.ts (JS) and Modules/Order/tests/Feature/OfflinePricingParityTest.php (PHP, real Pricing engine). Expected values are the server results. Totals are compared unrounded.",
+  "currency": "INR",
+  "cases": [
+    {
+      "name": "plain items, no tax",
+      "orderType": "dine_in",
+      "globalTaxes": [],
+      "items": [{ "price": 100, "qty": 2, "productTaxes": [], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 200, "productTaxes": 0, "globalTaxTotal": 0, "charges": 0, "total": 200 }
+    },
+    {
+      "name": "exclusive product tax on net price",
+      "orderType": "dine_in",
+      "globalTaxes": [],
+      "items": [{ "price": 100, "qty": 1, "productTaxes": [{ "id": 1, "rate": 5, "type": "exclusive", "compound": false, "orderTypes": [] }], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 100, "productTaxes": 5, "globalTaxTotal": 0, "charges": 0, "total": 105 }
+    },
+    {
+      "name": "inclusive product tax extracted from catalog price",
+      "orderType": "dine_in",
+      "globalTaxes": [],
+      "items": [{ "price": 105, "qty": 1, "productTaxes": [{ "id": 1, "rate": 5, "type": "inclusive", "compound": false, "orderTypes": [] }], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 100, "productTaxes": 5, "globalTaxTotal": 0, "charges": 0, "total": 105 }
+    },
+    {
+      "name": "global inclusive tax extracted, price unchanged",
+      "orderType": "dine_in",
+      "globalTaxes": [{ "id": 2, "rate": 15, "type": "inclusive", "compound": false, "orderTypes": [] }],
+      "items": [{ "price": 115, "qty": 1, "productTaxes": [], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 100, "productTaxes": 0, "globalTaxTotal": 15, "charges": 0, "total": 115 }
+    },
+    {
+      "name": "compound exclusive global tax on base plus earlier tax",
+      "orderType": "dine_in",
+      "globalTaxes": [
+        { "id": 3, "rate": 5, "type": "exclusive", "compound": true, "orderTypes": [] },
+        { "id": 4, "rate": 10, "type": "exclusive", "compound": false, "orderTypes": [] }
+      ],
+      "items": [{ "price": 100, "qty": 2, "productTaxes": [], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 200, "productTaxes": 0, "globalTaxTotal": 31, "charges": 0, "total": 231 }
+    },
+    {
+      "name": "tax limited to takeaway is skipped for dine-in",
+      "orderType": "dine_in",
+      "globalTaxes": [{ "id": 5, "rate": 5, "type": "exclusive", "compound": false, "orderTypes": ["takeaway"] }],
+      "items": [{ "price": 100, "qty": 1, "productTaxes": [], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 100, "productTaxes": 0, "globalTaxTotal": 0, "charges": 0, "total": 100 }
+    },
+    {
+      "name": "percent and fixed option prices on the line",
+      "orderType": "dine_in",
+      "globalTaxes": [],
+      "items": [
+        {
+          "price": 200,
+          "qty": 1,
+          "productTaxes": [],
+          "options": [
+            { "priceType": "percent", "price": 10 },
+            { "priceType": "fixed", "price": 20 }
+          ],
+          "packingCharge": 0
+        }
+      ],
+      "expected": { "subTotal": 240, "productTaxes": 0, "globalTaxTotal": 0, "charges": 0, "total": 240 }
+    },
+    {
+      "name": "takeaway packing per line plus flat charge",
+      "orderType": "takeaway",
+      "globalTaxes": [],
+      "packingEnabled": true,
+      "takeawayPackingFlat": 10,
+      "items": [{ "price": 100, "qty": 2, "productTaxes": [], "options": [], "packingCharge": 3 }],
+      "expected": { "subTotal": 200, "productTaxes": 0, "globalTaxTotal": 0, "charges": 16, "total": 216 }
+    },
+    {
+      "name": "takeaway packing dropped when the switch is off",
+      "orderType": "takeaway",
+      "globalTaxes": [],
+      "packingEnabled": false,
+      "takeawayPackingFlat": 10,
+      "items": [{ "price": 100, "qty": 2, "productTaxes": [], "options": [], "packingCharge": 3 }],
+      "expected": { "subTotal": 200, "productTaxes": 0, "globalTaxTotal": 0, "charges": 0, "total": 200 }
+    },
+    {
+      "name": "fractional prices keep full precision in the total",
+      "orderType": "dine_in",
+      "globalTaxes": [],
+      "items": [{ "price": 10.01, "qty": 3, "productTaxes": [{ "id": 1, "rate": 5, "type": "exclusive", "compound": false, "orderTypes": [] }], "options": [], "packingCharge": 0 }],
+      "expected": { "subTotal": 30.03, "productTaxes": 1.5015, "globalTaxTotal": 0, "charges": 0, "total": 31.5315 }
+    }
+  ]
+}

@@ -36,6 +36,8 @@ export interface PosMeta {
   deliveryMethods: Array<{ id: string; name: string }>
   paymentCollectionChannels: Array<{ id: string; name: string }>
   paymentCollectionChannelMap?: Record<string, Array<{ id: string; name: string }>>
+  upi?: { id: string; payee_name: string } | null
+  displayVideo?: string | null
   categories: Category[]
   products: Product[]
   productsPagination: PaginationMeta | null
@@ -57,6 +59,7 @@ export interface PosMeta {
 export interface PosFormMeta {
   notes: string | null
   guestCount: number
+  seats?: number[] | null
   carPlate: string | null
   carDescription: string | null
   scheduledAt: string | null

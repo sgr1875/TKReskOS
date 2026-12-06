@@ -61,5 +61,6 @@ return [
         'swiggy' => 'Swiggy',
         'zomato' => 'Zomato',
         'whatsapp' => 'WhatsApp',
+        'website' => 'Website',
     ],
 ];

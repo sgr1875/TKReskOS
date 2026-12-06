@@ -2,7 +2,7 @@
 import { useSetting } from '@/modules/setting/composables/setting'
 
 interface KioskCategory { id: number, name: string, is_active: boolean, sequence: number | null }
-interface KioskItem { id: number, name: string, is_active: boolean, category_id: number, category_name: string }
+interface KioskItem { id: number, name: string, is_active: boolean, category_id: number, category_name: string, sequence: number | null }
 
 const { getSettings, update } = useSetting()
 const categories = ref<KioskCategory[]>([])
@@ -12,6 +12,9 @@ const saving = ref(false)
 const error = ref<string | null>(null)
 const saved = ref(false)
 const countryCode = ref('91')
+const receiptTemplateId = ref<number | null>(null)
+const receiptTemplates = ref<Array<{ id: number, name: string, paper_size: string }>>([])
+const templateItems = computed(() => receiptTemplates.value.map(t => ({ id: t.id, label: `${t.name} (${t.paper_size})` })))
 
 // Temporary close for kitchen or other issues. Reasons come from config/kiosk.php.
 const tempClose = ref<{ active: boolean, reason: string | null }>({ active: false, reason: null })
@@ -46,8 +49,10 @@ onMounted(async () => {
     const response = await getSettings('kiosk')
     if (response !== false && Array.isArray(response?.settings?.categories)) {
       categories.value = response.settings.categories.map((c: KioskCategory) => ({ ...c, sequence: c.sequence ?? null }))
-      items.value = response.settings.items ?? []
+      items.value = (response.settings.items ?? []).map((i: KioskItem) => ({ ...i, sequence: i.sequence ?? null }))
       countryCode.value = String(response.settings.whatsapp_country_code ?? '91')
+      receiptTemplateId.value = response.settings.kiosk_receipt_template_id ?? null
+      receiptTemplates.value = response.meta?.invoice_templates ?? []
       applySavedHours(response.settings.hours)
       tempClose.value = { active: Boolean(response.settings.temp_close?.active), reason: response.settings.temp_close?.reason || null }
       tempCloseReasons.value = response.settings.temp_close_reasons ?? []
@@ -81,8 +86,29 @@ async function save() {
       .sort((a, b) => a.k - b.k || a.i - b.i)
       .map(x => x.c)
     categories.value = sorted.map((c, i) => ({ ...c, sequence: i + 1 }))
+
+    // Products: sorted inside each category by their sequence (blank last), then numbered 1..n per category.
+    // The saved list is every product in category order, so the kiosk shows the same sequence.
+    const orderedItems: KioskItem[] = []
+    for (const c of categories.value) {
+      const group = items.value
+        .map((it, i) => ({ it, i }))
+        .filter(x => x.it.category_id === c.id)
+        .sort((a, b) => {
+          const ka = a.it.sequence && a.it.sequence > 0 ? a.it.sequence : 100000 + a.i
+          const kb = b.it.sequence && b.it.sequence > 0 ? b.it.sequence : 100000 + b.i
+          return ka - kb || a.i - b.i
+        })
+        .map(x => x.it)
+      group.forEach((it, i) => { it.sequence = i + 1 })
+      orderedItems.push(...group)
+    }
+    // Any product whose category is not listed keeps its place at the end.
+    items.value.filter(i => !orderedItems.includes(i)).forEach(i => orderedItems.push(i))
+    items.value = orderedItems
     await update('kiosk', {
       category_order: sorted.map(c => c.id),
+      product_order: items.value.map(i => i.id),
       item_status: items.value.map(i => ({ id: i.id, is_active: i.is_active })),
       category_status: categories.value.map(c => ({ id: c.id, is_active: c.is_active })),
       whatsapp_country_code: countryCode.value.replace(/\D/g, '') || '91',
@@ -90,6 +116,7 @@ async function save() {
       temp_close: { active: tempClose.value.active, reason: tempClose.value.active ? tempClose.value.reason : null },
       emergency_open: emergencyOpen.value,
       frequent_award: { ...award.value },
+      kiosk_receipt_template_id: receiptTemplateId.value,
     })
     saved.value = true
   } catch {
@@ -102,6 +129,26 @@ async function save() {
 
 <template>
   <div>
+    <VCard class="mb-4">
+      <VCardTitle>Receipt template</VCardTitle>
+      <VCardText>
+        <p class="mb-3 text-medium-emphasis">
+          The invoice template printed for a kiosk order after payment. The kiosk shows a Print receipt button, and prints
+          automatically when the order is paid. Empty uses the built-in receipt.
+        </p>
+        <VSelect
+          v-model="receiptTemplateId"
+          :items="templateItems"
+          item-title="label"
+          item-value="id"
+          clearable
+          label="Invoice template"
+          max-width="420"
+        >
+        </VSelect>
+      </VCardText>
+    </VCard>
+
     <VCard class="mb-4">
       <VCardTitle>Frequent customer award</VCardTitle>
       <VCardText>
@@ -275,6 +322,7 @@ async function save() {
       <VCardText>
         <p class="text-medium-emphasis mb-2">
           Switch an item off to hide it from the kiosk and the POS. Saving applies it to both.
+          Type a sequence number next to each item to set the order inside its category on the kiosk (1 is shown first). Items with no number go last.
         </p>
       </VCardText>
       <template v-for="group in groupedItems" :key="group.category.id">
@@ -284,6 +332,17 @@ async function save() {
           <VListItem v-for="item in group.list" :key="item.id">
             <VListItemTitle :class="{ 'text-disabled': !item.is_active }">{{ item.name }}</VListItemTitle>
             <template #append>
+              <VTextField
+                v-model.number="item.sequence"
+                type="number"
+                min="1"
+                label="Sequence"
+                density="compact"
+                variant="outlined"
+                hide-details
+                style="max-inline-size: 120px"
+                class="me-4"
+              />
               <VSwitch v-model="item.is_active" color="primary" density="compact" hide-details inset :label="item.is_active ? 'On' : 'Off'" />
             </template>
           </VListItem>
