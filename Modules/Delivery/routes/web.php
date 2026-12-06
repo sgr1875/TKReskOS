@@ -41,4 +41,6 @@ Route::prefix('order')->name('website.')->group(function () {
     Route::delete('api/account/addresses/{addressId}', [WebsiteAccountController::class, 'destroyAddress'])->whereNumber('addressId')->middleware('throttle:30,1');
     Route::post('api/account/addresses/{addressId}/default', [WebsiteAccountController::class, 'defaultAddress'])->whereNumber('addressId')->middleware('throttle:30,1');
     Route::get('api/account/orders', [WebsiteAccountController::class, 'orders'])->middleware('throttle:60,1');
+    Route::get('api/spin', [\Modules\Delivery\Http\Controllers\WebsiteSpinController::class, 'show'])->middleware('throttle:60,1');
+    Route::post('api/spin', [\Modules\Delivery\Http\Controllers\WebsiteSpinController::class, 'spin'])->middleware('throttle:20,1');
 });

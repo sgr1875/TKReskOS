@@ -111,6 +111,7 @@ class WebsiteController extends Controller
             'payment' => ['required', 'in:upi,cod'],
             'utr' => ['nullable', 'string', 'max:40'],
             'save_address' => ['nullable', 'boolean'],
+            'spin_code' => ['nullable', 'string', 'max:40'],
         ]);
 
         $branchId = (int) $data['branch_id'];
@@ -155,22 +156,29 @@ class WebsiteController extends Controller
         }
 
         try {
+            $spin = $this->spinBenefits($data, $branchId, array_map(fn ($l) => ['product_id' => (int) $l['product_id'], 'qty' => (int) $l['qty']], $data['items']));
             $result = $this->orders->place(
                 branchId: $branchId,
                 menuId: $menuId,
                 type: 'takeaway',
-                items: array_map(fn ($l) => ['product_id' => (int) $l['product_id'], 'qty' => (int) $l['qty']], $data['items']),
+                items: $spin['items'],
                 source: 'website',
                 sendToKitchen: false,
+                voucherCode: $spin['voucher'],
             );
         } catch (DomainException $e) {
             throw ValidationException::withMessages(['items' => $e->getMessage()]);
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Throwable $e) {
             Log::warning('Website order failed.', ['branch_id' => $branchId, 'error' => $e->getMessage()]);
             throw ValidationException::withMessages(['items' => 'We could not place the order. Please try again.']);
         }
 
         $orderId = (int) $result['id'];
+        if ($spin['free'] !== null) {
+            DB::table('vouchers')->where('code', $spin['free'])->increment('used');
+        }
         $order = DB::table('orders')->where('id', $orderId)->first(['reference_no', 'total']);
         $total = (float) ($order->total ?? $subtotal);
         $grand = round($total + $fee['fee'], 2);
@@ -240,6 +248,34 @@ class WebsiteController extends Controller
             'reference_saved' => $utrResult === 'received',
             'upi_link' => $isCod ? null : $this->upiLink($grand, (string) ($order->reference_no ?? '')),
         ], 201);
+    }
+
+    /** Customer website: spin prize from an earlier order. A percent code, or a ₹0 free-item line. One prize per order. */
+    private function spinBenefits(array $data, int $branchId, array $items): array
+    {
+        $code = trim((string) ($data['spin_code'] ?? ''));
+        if ($code === '') {
+            return ['items' => $items, 'voucher' => null, 'free' => null];
+        }
+
+        $spin = app(\Modules\Order\Services\Kiosk\KioskSpinWheel::class)->find($code);
+        if (! $spin || (int) $spin->branch_id !== $branchId) {
+            throw ValidationException::withMessages(['spin_code' => 'Your prize code is no longer valid. Continue without it.']);
+        }
+
+        if (($spin->meta['reward'] ?? null) === 'free_item') {
+            $items[] = [
+                'line_id' => 'spin-free',
+                'product_id' => (int) $spin->meta['product_id'],
+                'qty' => 1,
+                'options' => [],
+                'free_reward' => $code,
+            ];
+
+            return ['items' => $items, 'voucher' => null, 'free' => $code];
+        }
+
+        return ['items' => $items, 'voucher' => $code, 'free' => null];
     }
 
     /** Customer adds the UPI reference after paying. Staff confirm it against the bank. */
@@ -335,6 +371,7 @@ class WebsiteController extends Controller
             'reference' => $order->reference_no,
             'status' => $order->delivery_status ?? $order->order_status,
             'payment_status' => $order->payment_status,
+            'paid' => $order->payment_status === 'paid',
             'cod' => (bool) $order->is_cod,
             'label' => $label,
         ]);

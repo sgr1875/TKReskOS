@@ -6,6 +6,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.heading.drivers_management',
       label: 'Drivers management',
+      icon: 'tabler-truck-delivery',
       isHeading: true,
       permission: [],
       sort: 75,
@@ -13,6 +14,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.dashboard',
       label: 'Dashboard',
+      icon: 'tabler-layout-dashboard',
       to: { name: 'admin.delivery.dashboard' },
       exact: true,
       permission: 'admin.deliveries.index',
@@ -21,6 +23,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.operations',
       label: 'Operations',
+      icon: 'tabler-list-details',
       to: { name: 'admin.delivery.operations' },
       exact: true,
       permission: 'admin.deliveries.index',
@@ -29,6 +32,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.tracking',
       label: 'Driver tracking',
+      icon: 'tabler-map-pin',
       to: { name: 'admin.delivery.tracking' },
       exact: true,
       permission: 'admin.deliveries.index',
@@ -37,6 +41,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.dispatch',
       label: 'Dispatch',
+      icon: 'tabler-route',
       to: { name: 'admin.delivery.dispatch' },
       exact: true,
       permission: 'admin.deliveries.index',
@@ -45,6 +50,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.drivers',
       label: 'Drivers and fees',
+      icon: 'tabler-users',
       to: { name: 'admin.delivery.drivers' },
       exact: true,
       permission: 'admin.delivery_riders.index',
@@ -53,6 +59,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.financials',
       label: 'Financials',
+      icon: 'tabler-cash',
       to: { name: 'admin.delivery.financials' },
       exact: true,
       permission: 'admin.delivery_riders.index',
@@ -61,6 +68,7 @@ export const adminSidebar: SidebarList = {
     {
       key: 'admin.delivery.pricing',
       label: 'Zones and peak pricing',
+      icon: 'tabler-map-2',
       to: { name: 'admin.delivery.pricing' },
       exact: true,
       permission: 'admin.delivery_riders.index',
